@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="RAVIL">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#071b55"/>
+      <stop offset="1" stop-color="#020817"/>
+    </linearGradient>
+    <linearGradient id="drop" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff"/>
+      <stop offset=".52" stop-color="#87bfff"/>
+      <stop offset="1" stop-color="#375aff"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <g transform="translate(25.6 25.6) scale(.9)">
+    <path d="M256 78c-34 54-128 139-128 225a128 128 0 0 0 256 0c0-86-94-171-128-225Z"
+          fill="none" stroke="url(#drop)" stroke-linecap="round" stroke-linejoin="round" stroke-width="24"/>
+    <path d="M256 167c-22 35-77 81-77 136a77 77 0 0 0 154 0c0-55-55-101-77-136Z"
+          fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="18"/>
+    <path d="M256 228c-11 17-36 39-36 64a36 36 0 0 0 72 0c0-25-25-47-36-64Z"
+          fill="#8fc5ff"/>
+  </g>
+</svg>

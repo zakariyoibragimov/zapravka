@@ -20,3 +20,12 @@ azs_bonus.db
 output.txt
 test_output.txt
 page.html
+
+# Android signing keys and build outputs (never commit)
+*.jks
+*.keystore
+*.apk
+*.aab
+*.idsig
+.gradle/
+local.properties

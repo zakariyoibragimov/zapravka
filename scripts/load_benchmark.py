@@ -208,7 +208,7 @@ async def seed_data(args) -> None:
                         "client_id": client_id,
                         "ts": tx_time,
                         "type": tx_type,
-                        "amount_bonus": amount_bonus,
+                              "amount_bonus": amount_bonus,
                         "purchase_amount": purchase_amount,
                         "location": Location.base if index % 4 else Location.fuel,
                         "fuel_liters": Decimal(str(round((index % 90) / 3, 3))),
@@ -296,7 +296,7 @@ async def seed_data(args) -> None:
 
             await session.commit()
     finally:
-        await engine.dispose()
+        await eng ine.dispose()
 
 
 async def benchmark_http(args) -> list[BenchResult]:

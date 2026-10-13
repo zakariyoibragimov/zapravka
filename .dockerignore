@@ -1,0 +1,46 @@
+# Secrets: передаются через env_file / environment, не через образ
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+
+# Git, IDE, локальные окружения
+.git
+.gitignore
+.vscode
+.idea
+.venv
+venv
+__pycache__
+*.pyc
+*.pyo
+
+# Android / Google Play проекты и сборки
+android-twa
+android-twa-local
+*.apk
+*.aab
+*.idsig
+
+# Локальные базы, вывод тестов и сборки
+*.db
+pg_data
+build
+dist
+htmlcov
+.coverage
+.pytest_cache
+.mypy_cache
+output.txt
+test_output.txt
+page.html
+openapi.json
+
+# Документы и черновики, не нужные в рантайме
+AGENT_HANDOFF.md
+DAILY_*.md
+GOOGLE_PLAY.md
+SYSTEM_OVERVIEW.md
+reproduce_issue.py
+setup_bonus*.py

@@ -1,6 +1,10 @@
 from __future__ import annotations
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+WEAK_SECRETS = {"", "change-me", "changeme", "secret", "admin", "password", "123456"}
+MIN_SECRET_KEY_LENGTH = 32
 
 
 class Settings(BaseSettings):
@@ -45,6 +49,24 @@ class Settings(BaseSettings):
 
     MAX_REDEMPTION_PERCENT: int = 100
     BONUS_EXPIRY_MONTHS: int = 12
+
+    @model_validator(mode="after")
+    def _check_production_secrets(self) -> "Settings":
+        if self.APP_ENV.strip().lower() not in {"production", "prod"}:
+            return self
+
+        problems = []
+        if self.SECRET_KEY.strip().lower() in WEAK_SECRETS or len(self.SECRET_KEY) < MIN_SECRET_KEY_LENGTH:
+            problems.append(f"SECRET_KEY должен быть случайной строкой не короче {MIN_SECRET_KEY_LENGTH} символов")
+        if self.ADMIN_PASSWORD.strip().lower() in WEAK_SECRETS:
+            problems.append("ADMIN_PASSWORD не задан или слишком простой")
+        if self.MOBILE_AUTH_USE_TEST_CODE:
+            problems.append("MOBILE_AUTH_USE_TEST_CODE должен быть false")
+        if self.SMS_STUB_EXPOSE_CODE:
+            problems.append("SMS_STUB_EXPOSE_CODE должен быть false")
+        if problems:
+            raise ValueError("Небезопасная конфигурация для production: " + "; ".join(problems))
+        return self
 
 
 settings = Settings()

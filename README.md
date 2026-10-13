@@ -125,6 +125,31 @@ pytest --cov=app --cov-report=term-missing
 - `core` — основной рабочий набор API и UI-backend тестов
 - `full` — весь каталог `tests`
 
+## Публичный HTTPS (Caddy + Let's Encrypt)
+
+Для production и Google Play используйте HTTPS через Caddy.
+
+1. В DNS добавьте A-запись домена на IP сервера (например, `azsbonus.tj`).
+2. Заполните в `.env`:
+  - `PUBLIC_DOMAIN=azsbonus.tj`
+  - `ACME_EMAIL=admin@azsbonus.tj`
+  - `PUBLIC_APP_URL=https://azsbonus.tj`
+3. Запустите стек с HTTPS override:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build
+```
+
+4. Проверьте публичные URL:
+
+```bash
+curl -I https://azsbonus.tj/privacy
+curl -I https://azsbonus.tj/manifest.webmanifest
+curl -I https://azsbonus.tj/.well-known/assetlinks.json
+```
+
+Конфиг Caddy находится в `infra/Caddyfile`.
+
 ## API
 
 ### Кассирский интерфейс (JSON)

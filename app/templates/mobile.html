@@ -3,17 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="description" content="АЗС Бонус — мобильное приложение бонусной программы для клиентов АЗС.">
+  <meta name="description" content="RAVIL — мобильное приложение программы лояльности.">
   <meta name="theme-color" content="#0d6efd">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="icon" href="/static/icons/azs-bonus-icon.svg" type="image/svg+xml">
+  <link rel="icon" href="/static/icons/ravil-icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/static/icons/ravil-maskable-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <title>АЗС Бонус</title>
+  <title>RAVIL</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
@@ -152,48 +153,32 @@
       z-index: -1;
     }
     .login-logo {
-      width: clamp(88px, 14vw, 112px);
-      height: clamp(88px, 14vw, 112px);
-      background: linear-gradient(180deg, rgba(255,255,255,.24), rgba(255,255,255,.12));
-      border: 1px solid rgba(255,255,255,.22);
-      border-radius: 32px;
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 24px 54px rgba(7, 25, 56, .24);
-      backdrop-filter: blur(14px);
+      flex: 0 0 auto;
     }
-    .login-logo svg { width: clamp(46px, 8vw, 56px); height: clamp(46px, 8vw, 56px); }
-    .login-kicker {
-      display: inline-flex;
+    .login-logo img {
+      display: block;
+      width: clamp(68px, 9vw, 84px);
+      height: clamp(68px, 9vw, 84px);
+      border-radius: 22px;
+      box-shadow: 0 14px 34px rgba(5, 16, 45, .3);
+    }
+    .login-brand-lockup {
+      display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 10px 16px;
-      border-radius: 999px;
-      background: rgba(255,255,255,.12);
-      border: 1px solid rgba(255,255,255,.2);
-      color: rgba(255,255,255,.88);
-      font-size: 12px;
-      font-weight: 800;
-      letter-spacing: .16em;
-      text-transform: uppercase;
-      box-shadow: 0 12px 30px rgba(7, 25, 56, .16);
-      backdrop-filter: blur(12px);
-    }
-    .login-kicker-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #6ee7b7;
-      box-shadow: 0 0 0 6px rgba(110,231,183,.14);
+      justify-content: center;
+      gap: clamp(14px, 2.4vw, 22px);
+      width: 100%;
     }
     .login-brand-copy {
       display: grid;
-      gap: 10px;
-      justify-items: center;
+      gap: 6px;
+      justify-items: start;
     }
-    .login-title { color: #fff; font-size: clamp(38px, 7vw, 58px); font-weight: 800; text-align: center; letter-spacing: -.04em; line-height: 1.02; }
-    .login-subtitle { color: rgba(255,255,255,.84); font-size: clamp(15px, 2.8vw, 19px); line-height: 1.65; max-width: 440px; text-align: center; }
+    .login-title { color: #fff; font-size: clamp(38px, 7vw, 56px); font-weight: 800; text-align: left; letter-spacing: -.045em; line-height: 1; }
+    .login-subtitle { color: rgba(255,255,255,.8); font-size: clamp(13px, 2vw, 16px); line-height: 1.45; max-width: 300px; text-align: left; }
     .login-glance {
       width: 100%;
       max-width: 460px;
@@ -430,6 +415,17 @@
       transform: rotate(20deg);
     }
     .app-header-inner { position: relative; z-index: 2; }
+    .app-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 24px;
+      color: #fff;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: .1em;
+    }
+    .app-brand img { width: 38px; height: 38px; }
     .header-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; }
     .header-actions { display: flex; align-items: center; gap: 10px; }
     .header-greeting { color: rgba(255,255,255,.8); font-size: 13px; margin-bottom: 6px; letter-spacing: .04em; text-transform: uppercase; }
@@ -760,8 +756,8 @@
         justify-items: start;
       }
 
-      .login-subtitle {
-        text-align: left;
+      .login-brand-lockup {
+        justify-content: flex-start;
       }
 
       .login-glance {
@@ -803,6 +799,1097 @@
         max-width: 520px;
       }
     }
+
+    :root {
+      --blue: #2563eb;
+      --blue-dark: #1d4ed8;
+      --green: #16866b;
+      --purple: #4f63e8;
+      --ink: #13243b;
+      --bg: #f3f6fb;
+      --bg-soft: #e8eef7;
+      --text: #17263c;
+      --muted: #718096;
+      --border: #e4eaf2;
+      --radius: 24px;
+      --radius-sm: 16px;
+      --shadow: 0 18px 48px rgba(15, 32, 58, .1);
+      --shadow-soft: 0 8px 24px rgba(15, 32, 58, .06);
+      --accent: #2563eb;
+    }
+
+    html {
+      background: #f3f6fb;
+    }
+
+    body::before,
+    body::after {
+      display: none;
+    }
+
+    #screen-login {
+      background:
+        radial-gradient(ellipse at 16% 12%, rgba(54, 111, 217, .24), transparent 36%),
+        radial-gradient(ellipse at 88% 88%, rgba(36, 78, 154, .2), transparent 34%),
+        linear-gradient(145deg, #09172c 0%, #102b50 55%, #0b1c35 100%);
+    }
+
+    #screen-login::before {
+      width: 380px;
+      height: 380px;
+      top: -220px;
+      left: 42%;
+      background: radial-gradient(circle, rgba(99, 156, 255, .12), transparent 70%);
+    }
+
+    #screen-login::after {
+      width: 320px;
+      height: 320px;
+      right: -180px;
+      bottom: -170px;
+      background: radial-gradient(circle, rgba(75, 119, 201, .16), transparent 72%);
+    }
+
+    .login-shell {
+      width: min(100%, 1080px);
+      gap: clamp(28px, 5vw, 64px);
+      grid-template-columns: minmax(0, 1fr) minmax(360px, 460px);
+      align-items: center;
+    }
+
+    .login-brand-panel {
+      align-items: flex-start;
+      text-align: left;
+      gap: 30px;
+      padding: clamp(8px, 2vw, 24px);
+    }
+
+    .login-brand-panel::before {
+      display: none;
+    }
+
+    .login-brand-lockup {
+      justify-content: flex-start;
+      gap: 18px;
+    }
+
+    .login-logo img {
+      width: clamp(62px, 7vw, 78px);
+      height: clamp(62px, 7vw, 78px);
+      border-radius: 20px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, .26);
+      animation: ravil-mark-float 4.8s ease-in-out infinite;
+      will-change: transform, filter;
+    }
+
+    .login-title {
+      font-size: clamp(40px, 5vw, 56px);
+      letter-spacing: -.055em;
+    }
+
+    .login-subtitle {
+      max-width: 300px;
+      font-size: 15px;
+      color: #aebdd1;
+    }
+
+    .login-glance {
+      max-width: 520px;
+      gap: 10px;
+    }
+
+    .login-glance-card {
+      grid-template-columns: 36px 1fr;
+      align-items: center;
+      justify-items: start;
+      gap: 10px;
+      padding: 12px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, .055);
+      border: 1px solid rgba(255, 255, 255, .09);
+      box-shadow: none;
+      backdrop-filter: none;
+    }
+
+    .login-glance-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, .08);
+      border: 0;
+      color: #9fc2ff;
+    }
+
+    .login-glance-label {
+      font-size: 10px;
+      letter-spacing: .1em;
+      color: #d8e3f3;
+    }
+
+    .login-card {
+      max-width: 460px;
+      padding: clamp(24px, 3.5vw, 38px);
+      border-radius: 28px;
+      background: #fff;
+      border: 1px solid rgba(255, 255, 255, .7);
+      box-shadow: 0 28px 72px rgba(0, 0, 0, .22);
+      backdrop-filter: none;
+    }
+
+    .login-card::before {
+      height: 4px;
+      background: linear-gradient(90deg, #78aaff, #2e6ce6 55%, #5e65dc);
+    }
+
+    .login-card::after {
+      display: none;
+    }
+
+    .login-card-inner {
+      gap: 16px;
+    }
+
+    .login-card-top {
+      display: none;
+    }
+
+    .login-card-top-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: #edf4ff;
+      border: 1px solid #e2ecff;
+      box-shadow: none;
+    }
+
+    .login-card h2 {
+      font-size: clamp(21px, 2.2vw, 25px);
+      letter-spacing: -.04em;
+    }
+
+    .form-group label {
+      color: #66758a;
+      font-size: 10px;
+      letter-spacing: .11em;
+    }
+
+    .form-control {
+      border-color: #dfe6ef;
+      border-radius: 14px;
+      background: #f8fafd;
+      box-shadow: none;
+    }
+
+    .form-control:focus {
+      border-color: #7ea7f4;
+      background: #fff;
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, .1);
+      transform: none;
+    }
+
+    .phone-field {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 58px;
+      padding: 0 15px;
+      border: 1px solid #dfe6ef;
+      border-radius: 14px;
+      background: #f8fafd;
+      transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+    }
+
+    .phone-field:focus-within {
+      border-color: #7ea7f4;
+      background: #fff;
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, .1);
+    }
+
+    .phone-field-icon {
+      display: inline-flex;
+      flex: 0 0 auto;
+      color: #a9bed0;
+    }
+
+    .phone-field-icon svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    .phone-field .form-control {
+      min-width: 0;
+      min-height: 0;
+      padding: 14px 0;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+      transform: none;
+      font-size: 17px;
+    }
+
+    .phone-field .form-control:focus {
+      border: 0;
+      background: transparent;
+      box-shadow: none;
+      transform: none;
+    }
+
+    .login-card h2 {
+      margin-bottom: 22px;
+      font-size: clamp(23px, 2.4vw, 27px);
+      letter-spacing: -.045em;
+    }
+
+    .form-group label {
+      margin-bottom: 9px;
+    }
+
+    .btn {
+      border-radius: 14px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(110deg, #2464dc, #315fe0);
+      box-shadow: 0 10px 20px rgba(37, 99, 235, .2);
+    }
+
+    .btn-primary:hover {
+      box-shadow: 0 13px 24px rgba(37, 99, 235, .25);
+    }
+
+    .btn-outline {
+      color: #295cc3;
+      background: #f7f9fd;
+      border-color: #e3e9f2;
+      box-shadow: none;
+    }
+
+    .step-hint {
+      margin-top: 10px;
+      padding: 12px 14px;
+      border: 1px solid #e5edf8;
+      border-radius: 13px;
+      background: #f5f8fd;
+      color: #6b7b90;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .login-legal {
+      padding-top: 14px;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .app-header {
+      background:
+        radial-gradient(circle at 90% 5%, rgba(116, 163, 255, .18), transparent 28%),
+        linear-gradient(135deg, #102747 0%, #153b70 58%, #1c4e91 100%);
+      border-radius: 28px;
+      box-shadow: 0 20px 44px rgba(16, 39, 71, .16);
+    }
+
+    .app-header::after {
+      opacity: .45;
+    }
+
+    .balance-card,
+    .quick-btn,
+    .stat-card,
+    .qr-panel,
+    .news-card,
+    .tx-list,
+    .fuel-list,
+    .rule-card,
+    .profile-card {
+      border-color: #e6ebf2;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .balance-card {
+      border-radius: 22px;
+      background: #fff;
+    }
+
+    .quick-btn,
+    .stat-card,
+    .news-card,
+    .rule-card {
+      border-radius: 20px;
+      background: #fff;
+    }
+
+    .quick-btn {
+      min-height: 124px;
+      transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+    }
+
+    .quick-btn:active {
+      transform: scale(.985);
+    }
+
+    .qr-panel,
+    .tx-list,
+    .fuel-list {
+      border-radius: 22px;
+      background: #fff;
+    }
+
+    .section-title {
+      color: #65758b;
+      letter-spacing: .1em;
+    }
+
+    @media (max-width: 759px) {
+      #screen-login {
+        justify-content: flex-start;
+        padding: 26px 16px 22px;
+      }
+
+      .login-shell {
+        width: min(100%, 480px);
+        grid-template-columns: 1fr;
+        gap: 20px;
+      }
+
+      .login-brand-panel {
+        padding: 4px 6px 0;
+        gap: 18px;
+      }
+
+      .login-brand-lockup {
+        justify-content: flex-start;
+        gap: 14px;
+      }
+
+      .login-logo img {
+        width: 58px;
+        height: 58px;
+        border-radius: 17px;
+      }
+
+      .login-title {
+        font-size: 36px;
+      }
+
+      .login-subtitle {
+        font-size: 13px;
+      }
+
+      .login-glance {
+        gap: 8px;
+      }
+
+      .login-glance-card {
+        grid-template-columns: 1fr;
+        justify-items: center;
+        gap: 7px;
+        padding: 10px 6px;
+        border-radius: 14px;
+      }
+
+      .login-glance-icon {
+        width: 32px;
+        height: 32px;
+      }
+
+      .login-glance-label {
+        font-size: 9px;
+      }
+
+      .login-card {
+        max-width: none;
+        padding: 23px 18px 20px;
+        border-radius: 21px;
+        box-shadow: 0 18px 44px rgba(0, 0, 0, .18);
+      }
+
+      .login-card h2 {
+        margin-bottom: 20px;
+        font-size: 22px;
+      }
+
+      .phone-field {
+        min-height: 54px;
+        gap: 10px;
+        padding: 0 13px;
+      }
+
+      .phone-field .form-control {
+        font-size: 16px;
+      }
+
+      .btn {
+        min-height: 54px;
+        padding: 13px 16px;
+        font-size: 15px;
+      }
+    }
+
+    .app-shell {
+      max-width: 1040px;
+      padding: 0 0 18px;
+    }
+
+    .app-header {
+      margin: 14px 14px 0;
+      padding: 24px 22px 94px;
+      border: 1px solid rgba(255, 255, 255, .08);
+      border-radius: 26px;
+    }
+
+    .app-brand {
+      gap: 9px;
+      margin-bottom: 28px;
+      font-size: 17px;
+      letter-spacing: .12em;
+    }
+
+    .app-brand img {
+      width: 34px;
+      height: 34px;
+      border: 1px solid rgba(255, 255, 255, .2);
+      border-radius: 11px;
+      box-shadow: 0 5px 14px rgba(0, 0, 0, .16);
+      animation: ravil-mark-glow 5.6s ease-in-out infinite;
+    }
+
+    .header-top {
+      align-items: center;
+    }
+
+    .header-greeting {
+      color: #b9c9df;
+      font-size: 11px;
+      letter-spacing: .09em;
+    }
+
+    .header-name {
+      font-size: clamp(24px, 4vw, 32px);
+      letter-spacing: -.04em;
+    }
+
+    .bell-btn,
+    .logout-btn {
+      background: rgba(255, 255, 255, .09);
+      border-color: rgba(255, 255, 255, .16);
+      box-shadow: none;
+      backdrop-filter: none;
+    }
+
+    .balance-card {
+      overflow: hidden;
+      margin: -58px 26px 0;
+      padding: 22px 24px;
+      gap: 16px;
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, .18);
+      border-radius: 22px;
+      background:
+        radial-gradient(circle at 90% 10%, rgba(255, 255, 255, .18), transparent 36%),
+        linear-gradient(115deg, #245ec7 0%, #2b65d0 52%, #3a69d2 100%);
+      box-shadow: 0 16px 36px rgba(28, 73, 147, .2);
+    }
+
+    .balance-icon {
+      width: 52px;
+      height: 52px;
+      border: 1px solid rgba(255, 255, 255, .18);
+      border-radius: 16px;
+      background: rgba(255, 255, 255, .14);
+      box-shadow: none;
+    }
+
+    .balance-label,
+    .balance-unit {
+      color: rgba(255, 255, 255, .78);
+    }
+
+    .balance-amount {
+      color: #fff;
+      font-size: clamp(32px, 6vw, 40px);
+    }
+
+    .content {
+      padding-top: 30px;
+    }
+
+    .section-title {
+      margin-bottom: 12px;
+      color: #53647a;
+      font-size: 11px;
+      letter-spacing: .12em;
+    }
+
+    .quick-grid {
+      gap: 11px;
+      margin-bottom: 28px;
+    }
+
+    .quick-btn {
+      min-height: 112px;
+      padding: 15px;
+      border: 1px solid #e7ecf3;
+      border-radius: 18px;
+      box-shadow: 0 5px 16px rgba(21, 41, 71, .045);
+    }
+
+    .quick-btn::before {
+      display: none;
+    }
+
+    .quick-icon {
+      width: 42px;
+      height: 42px;
+      margin-bottom: 12px;
+      border-radius: 13px;
+      box-shadow: none;
+    }
+
+    .qi-qr,
+    .qi-history,
+    .qi-rules,
+    .qi-profile {
+      background: #edf4ff;
+      color: #2b65cb;
+    }
+
+    .quick-label {
+      max-width: none;
+      color: #25364d;
+      font-size: 13px;
+      letter-spacing: -.01em;
+    }
+
+    .stats-row {
+      gap: 11px;
+    }
+
+    .stat-card {
+      min-height: 108px;
+      padding: 17px;
+      border-radius: 18px;
+      box-shadow: 0 5px 16px rgba(21, 41, 71, .045);
+    }
+
+    .stat-value {
+      font-size: clamp(23px, 5vw, 30px);
+    }
+
+    .expiry-notice {
+      border-radius: 18px;
+      box-shadow: none;
+    }
+
+    .fuel-list,
+    .tx-list {
+      border: 1px solid #e7ecf3;
+      box-shadow: 0 5px 16px rgba(21, 41, 71, .045);
+    }
+
+    .fuel-item,
+    .tx-item {
+      padding: 14px 16px;
+    }
+
+    .qr-panel,
+    .news-card,
+    .rule-card,
+    .profile-card,
+    .support-card {
+      border: 1px solid #e7ecf3;
+      box-shadow: 0 7px 22px rgba(21, 41, 71, .055);
+    }
+
+    .qr-visual {
+      background: #f3f7fd;
+    }
+
+    .profile-avatar,
+    .profile-photo-preview {
+      background: linear-gradient(135deg, #255fc5, #3d74d3);
+      box-shadow: none;
+    }
+
+    .bottom-nav {
+      width: min(calc(100% - 24px), 680px);
+      padding: 7px;
+      border: 1px solid rgba(220, 228, 239, .9);
+      border-radius: 22px;
+      background: rgba(255, 255, 255, .96);
+      box-shadow: 0 12px 34px rgba(19, 36, 59, .14);
+      backdrop-filter: blur(16px);
+    }
+
+    .nav-item {
+      min-height: 58px;
+      border-radius: 16px;
+    }
+
+    .nav-item.active {
+      color: #245fc5;
+      background: #edf4ff;
+    }
+
+    .nav-dot {
+      box-shadow: 0 0 0 5px rgba(37, 99, 235, .08);
+    }
+
+    @keyframes ravil-mark-float {
+      0%, 100% {
+        transform: translateY(0) scale(1);
+        filter: drop-shadow(0 0 0 rgba(132, 184, 255, 0));
+      }
+      50% {
+        transform: translateY(-4px) scale(1.025);
+        filter: drop-shadow(0 8px 12px rgba(132, 184, 255, .32));
+      }
+    }
+
+    @keyframes ravil-mark-glow {
+      0%, 100% {
+        filter: drop-shadow(0 0 0 rgba(132, 184, 255, 0));
+      }
+      50% {
+        filter: drop-shadow(0 0 7px rgba(132, 184, 255, .5));
+      }
+    }
+
+    @media (max-width: 759px) {
+      .app-shell {
+        padding-bottom: 10px;
+      }
+
+      .app-header {
+        margin: 8px 8px 0;
+        padding: 19px 17px 78px;
+        border-radius: 22px;
+      }
+
+      .app-brand {
+        margin-bottom: 20px;
+      }
+
+      .header-top {
+        flex-direction: row;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .header-actions {
+        gap: 7px;
+      }
+
+      .logout-btn {
+        width: 38px;
+        height: 38px;
+        padding: 0;
+      }
+
+      .balance-card {
+        margin: -48px 16px 0;
+        padding: 18px;
+        border-radius: 18px;
+      }
+
+      .balance-amount {
+        font-size: 38px;
+      }
+
+      .header-phone {
+        font-size: 14px;
+      }
+
+      .content {
+        padding: 24px 14px 130px;
+      }
+
+      .quick-grid {
+        gap: 9px;
+      }
+
+      .quick-btn {
+        min-height: 108px;
+        padding: 13px;
+      }
+    }
+
+    #screen-login {
+      justify-content: center;
+      padding: 28px 18px;
+      background:
+        radial-gradient(ellipse at 50% 14%, rgba(43, 115, 168, .22), transparent 42%),
+        radial-gradient(ellipse at 12% 88%, rgba(27, 65, 112, .2), transparent 36%),
+        linear-gradient(145deg, #091522 0%, #101e31 52%, #0a1523 100%);
+    }
+
+    #screen-login::before {
+      width: 420px;
+      height: 420px;
+      top: -250px;
+      left: calc(50% - 210px);
+      background: radial-gradient(circle, rgba(102, 196, 255, .16), transparent 70%);
+    }
+
+    #screen-login::after {
+      width: 360px;
+      height: 360px;
+      right: -210px;
+      bottom: -210px;
+      background: radial-gradient(circle, rgba(71, 143, 207, .14), transparent 72%);
+    }
+
+    .login-shell {
+      display: block;
+      width: min(100%, 420px);
+      padding: 28px 30px 25px;
+      border: 1px solid rgba(151, 205, 238, .28);
+      border-radius: 28px;
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(74, 158, 202, .17), transparent 55%),
+        linear-gradient(145deg, rgba(31, 58, 79, .82), rgba(20, 34, 53, .91));
+      box-shadow:
+        0 28px 80px rgba(0, 0, 0, .35),
+        inset 0 1px 0 rgba(255, 255, 255, .08),
+        0 0 32px rgba(82, 182, 231, .08);
+      backdrop-filter: blur(22px);
+    }
+
+    .login-brand-panel {
+      gap: 0;
+      padding: 0;
+    }
+
+    .login-brand-panel::before,
+    .login-glance {
+      display: none;
+    }
+
+    .login-brand-lockup {
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .login-logo img {
+      width: 50px;
+      height: 50px;
+      border: 1px solid rgba(176, 222, 248, .38);
+      border-radius: 15px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, .24), 0 0 18px rgba(99, 194, 239, .18);
+      animation: ravil-mark-glow 5.6s ease-in-out infinite;
+    }
+
+    .login-brand-copy {
+      justify-items: center;
+      gap: 5px;
+      text-align: center;
+    }
+
+    .login-title {
+      font-size: 23px;
+      line-height: 1.2;
+      letter-spacing: .08em;
+      text-align: center;
+    }
+
+    .login-subtitle {
+      max-width: 280px;
+      color: #9bafc2;
+      font-size: 13px;
+      line-height: 1.5;
+      text-align: center;
+    }
+
+    .login-card {
+      max-width: none;
+      padding: 27px 0 0;
+      overflow: visible;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+      backdrop-filter: none;
+    }
+
+    .login-card::before,
+    .login-card::after,
+    .login-card-top {
+      display: none;
+    }
+
+    .login-card-inner {
+      gap: 0;
+    }
+
+    .login-card h2 {
+      margin: 0 0 24px;
+      color: #d7e4f1;
+      font-size: 21px;
+      font-weight: 600;
+      letter-spacing: -.025em;
+      line-height: 1.35;
+      text-align: center;
+    }
+
+    .form-group label {
+      color: #8fa4ba;
+      font-size: 10px;
+      letter-spacing: .12em;
+    }
+
+    .phone-field {
+      min-height: 54px;
+      border-color: rgba(139, 180, 207, .18);
+      background: rgba(16, 31, 49, .55);
+    }
+
+    .phone-field:focus-within {
+      border-color: rgba(89, 194, 235, .65);
+      background: rgba(13, 29, 48, .78);
+      box-shadow: 0 0 0 3px rgba(68, 181, 225, .12), 0 0 20px rgba(68, 181, 225, .08);
+    }
+
+    .phone-field-icon {
+      color: #7fa9c8;
+    }
+
+    .phone-field .form-control {
+      color: #e3edf7;
+    }
+
+    .phone-field .form-control::placeholder {
+      color: #a8b8c8;
+      opacity: 1;
+    }
+
+    .btn {
+      min-height: 50px;
+      border-radius: 13px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .btn-primary {
+      color: #fff;
+      background: linear-gradient(110deg, #6dd6f2, #37b6e9);
+      box-shadow: 0 8px 22px rgba(38, 178, 224, .2);
+      font-weight: 600;
+    }
+
+    .btn-primary:hover {
+      box-shadow: 0 10px 26px rgba(38, 178, 224, .28);
+    }
+
+    .btn-outline {
+      color: #bfd0df;
+      border-color: rgba(132, 166, 192, .18);
+      background: rgba(23, 40, 60, .56);
+    }
+
+    .step-hint {
+      margin-top: 13px;
+      color: rgba(235, 242, 249, .8);
+      border-color: rgba(132, 166, 192, .12);
+      background: rgba(14, 29, 46, .38);
+    }
+
+    .login-legal {
+      margin-top: 20px;
+      padding-top: 16px;
+      color: #8396aa;
+      border-color: rgba(132, 166, 192, .13);
+      font-size: 11px;
+    }
+
+    .login-legal a {
+      color: #69c8ed;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 3px;
+    }
+
+    .step-summary {
+      color: #a7b9ca;
+      border: 1px solid rgba(132, 166, 192, .14);
+      background: rgba(14, 29, 46, .42);
+    }
+
+    .step-summary strong {
+      color: #e0ebf5;
+    }
+
+    .auth-text-btn {
+      color: #69c8ed;
+    }
+
+    .error-msg {
+      color: #ffe0dc;
+      border-color: rgba(255, 130, 112, .24);
+      background: rgba(115, 43, 42, .36);
+      box-shadow: none;
+    }
+
+    .header-phone {
+      margin-top: 5px;
+      color: rgba(255, 255, 255, .8);
+      font-size: 14px;
+      font-weight: 500;
+      letter-spacing: .015em;
+      opacity: .8;
+    }
+
+    .logout-btn {
+      width: 42px;
+      height: 42px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(255, 255, 255, .88);
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, .42);
+      box-shadow: none;
+      backdrop-filter: none;
+      font-size: 0;
+    }
+
+    .logout-btn svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    .bell-btn {
+      color: rgba(255, 255, 255, .88);
+      background: transparent;
+      border-color: rgba(255, 255, 255, .35);
+      box-shadow: none;
+      backdrop-filter: none;
+    }
+
+    .balance-card {
+      gap: 14px;
+    }
+
+    .balance-amount {
+      font-size: 42px;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: -.04em;
+    }
+
+    .balance-unit {
+      display: inline-block;
+      margin-left: 7px;
+      color: rgba(255, 255, 255, .82);
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .quick-btn,
+    .stat-card {
+      border: 0;
+      box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.05);
+    }
+
+    .quick-icon {
+      box-shadow: none;
+    }
+
+    .qi-qr,
+    .qi-history,
+    .qi-rules,
+    .qi-profile {
+      background: rgba(37, 99, 235, .1);
+      color: #2b65cb;
+    }
+
+    .expiry-notice[hidden] {
+      display: none !important;
+    }
+
+    .nav-item svg {
+      width: 24px;
+      height: 24px;
+      margin-bottom: 4px;
+      opacity: .5;
+      stroke-width: 1.7;
+    }
+
+    .nav-item span:not(.nav-badge) {
+      font-size: 9px;
+      opacity: .72;
+    }
+
+    .nav-item.active svg,
+    .nav-item.active span:not(.nav-badge) {
+      color: #245fc5;
+      opacity: 1;
+    }
+
+    @media (max-width: 759px) {
+      #screen-login {
+        justify-content: center;
+        padding: 22px 16px;
+      }
+
+      .login-shell {
+        width: min(100%, 420px);
+        padding: 25px 22px 22px;
+        border-radius: 24px;
+      }
+
+      .login-brand-panel {
+        padding: 0;
+      }
+
+      .login-brand-lockup {
+        flex-direction: column;
+        justify-content: center;
+        gap: 10px;
+      }
+
+      .login-logo img {
+        width: 46px;
+        height: 46px;
+        border-radius: 14px;
+      }
+
+      .login-title {
+        font-size: 21px;
+      }
+
+      .login-subtitle {
+        font-size: 12px;
+      }
+
+      .login-card {
+        padding: 24px 0 0;
+      }
+
+      .login-card h2 {
+        margin-bottom: 26px;
+        font-size: 19px;
+      }
+
+      .phone-field {
+        min-height: 51px;
+      }
+
+      .login-legal {
+        margin-top: 17px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+      }
+    }
   </style>
 </head>
 <body>
@@ -813,15 +1900,14 @@
 <div id="screen-login" class="screen active">
   <div class="login-shell">
     <div class="login-brand-panel">
-      <div class="login-logo">
-        <svg fill="none" viewBox="0 0 24 24" stroke="white" stroke-width="2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
-        </svg>
-      </div>
-      <div class="login-kicker"><span class="login-kicker-dot"></span>AZS Bonus</div>
-      <div class="login-brand-copy">
-        <div class="login-title" id="mLoginTitle">АЗС Бонус</div>
-        <div class="login-subtitle" id="mLoginSubtitle">Бонусная программа для клиентов</div>
+      <div class="login-brand-lockup">
+        <div class="login-logo">
+          <img src="/static/icons/ravil-icon.svg" alt="Логотип RAVIL">
+        </div>
+        <div class="login-brand-copy">
+          <div class="login-title" id="mLoginTitle">RAVIL</div>
+          <div class="login-subtitle" id="mLoginSubtitle">Бонусная программа для клиентов</div>
+        </div>
       </div>
       <div class="login-glance" aria-hidden="true">
         <div class="login-glance-card">
@@ -867,7 +1953,14 @@
         <div id="err-phone" class="error-msg"></div>
         <div class="form-group">
           <label id="mPhoneLabel">Номер телефона</label>
-          <input id="inp-phone" class="form-control" type="tel" placeholder="+7 (999) 123-45-67" inputmode="tel">
+          <div class="phone-field">
+            <span class="phone-field-icon" aria-hidden="true">
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 4.75A1.75 1.75 0 0 1 6.75 3h1.8c.8 0 1.5.54 1.7 1.31l.67 2.57a1.75 1.75 0 0 1-.53 1.77l-1.1.99a14.1 14.1 0 0 0 6.07 6.07l.99-1.1a1.75 1.75 0 0 1 1.77-.53l2.57.67c.77.2 1.31.9 1.31 1.7v1.8A1.75 1.75 0 0 1 20.25 20h-.75C10.94 20 4 13.06 4 4.75v0Z"/>
+              </svg>
+            </span>
+            <input id="inp-phone" class="form-control" type="tel" placeholder="+7 или +992" inputmode="tel">
+          </div>
         </div>
         <div class="auth-actions">
           <button class="btn btn-primary" id="btn-send-code" type="button">Получить код</button>
@@ -964,10 +2057,15 @@
   <div class="app-shell">
     <div class="app-header">
       <div class="app-header-inner">
+        <div class="app-brand">
+          <img src="/static/icons/ravil-icon.svg" alt="">
+          <span>RAVIL</span>
+        </div>
         <div class="header-top">
           <div>
             <div class="header-greeting" id="mHeaderGreeting">Добро пожаловать,</div>
             <div class="header-name" id="hdr-name">Клиент</div>
+            <div class="header-phone" id="hdr-phone"></div>
           </div>
           <div class="header-actions">
             <button class="bell-btn" type="button" onclick="switchTab('news')" id="newsBellBtn" aria-label="Новости" title="Новости">
@@ -976,7 +2074,11 @@
               </svg>
               <span class="bell-badge badge-hidden" id="newsBellBadge">0</span>
             </button>
-            <button class="logout-btn" onclick="logout()" id="mLogoutBtn">Выйти</button>
+            <button class="logout-btn" onclick="logout()" id="mLogoutBtn" aria-label="Выйти" title="Выйти">
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10 4H5.75A1.75 1.75 0 0 0 4 5.75v12.5A1.75 1.75 0 0 0 5.75 20H10M14 8l4 4-4 4m4-4H9"/>
+              </svg>
+            </button>
           </div>
         </div>
       </div>
@@ -1048,7 +2150,7 @@
         </div>
       </div>
 
-      <div id="expiry-notice" class="expiry-notice" style="display:none;">
+      <div id="expiry-notice" class="expiry-notice" style="display:none;" hidden>
         <div class="expiry-notice-title" id="mExpiryNoticeTitle">Ближайшее сгорание бонусов</div>
         <div class="expiry-notice-main" id="expiry-notice-main">—</div>
         <div class="expiry-notice-sub" id="expiry-notice-sub">—</div>
@@ -1241,7 +2343,7 @@
 
   const MOBILE_TEXTS = {
     ru: {
-      brand: 'АЗС Бонус', subtitle: 'Бонусная программа для клиентов', phoneStep: 'Вход по номеру телефона', phoneLabel: 'Номер телефона', sendCode: 'Получить код', sending: 'Проверяем номер...', phoneHint: 'Первый код можно получить здесь. Повторный код выдает только кассир',
+      brand: 'RAVIL', subtitle: 'Бонусная программа для клиентов', phoneStep: 'Вход по номеру телефона', phoneLabel: 'Номер телефона', sendCode: 'Получить код', sending: 'Проверяем номер...', phoneHint: 'Первый код можно получить здесь. Повторный код выдает только кассир',
       codeStep: 'Введите одноразовый код', codeLabel: 'Код подтверждения', login: 'Войти', back: '← Изменить номер', verify: 'Проверяем...', greeting: 'Добро пожаловать,', client: 'Клиент', logout: 'Выйти',
       passwordMode: 'Войти по паролю', passwordStep: 'Вход по паролю', passwordLabel: 'Пароль', passwordPlaceholder: 'Введите пароль', passwordLogin: 'Войти по паролю', passwordForgot: 'Забыли пароль?', passwordResetStep: 'Сброс пароля', passwordResetCodeLabel: 'Одноразовый код', passwordResetAction: 'Сохранить новый пароль', passwordResetHint: 'Попросите у кассира одноразовый код для сброса пароля',
       setPasswordStep: 'Создайте пароль', setPasswordHint: 'Сохраните пароль один раз, чтобы потом входить без кода.', newPasswordLabel: 'Новый пароль', newPasswordPlaceholder: 'Минимум 6 символов', confirmPasswordLabel: 'Повторите пароль', confirmPasswordPlaceholder: 'Повторите пароль', savePassword: 'Сохранить пароль', savePasswordLoading: 'Сохраняем...', continueLater: 'Позже', authPhoneSummary: 'Вход для номера', authPhoneCodeSummary: 'Код для входа нужен для номера', authPhoneSetSummary: 'Подтвержден номер', authPhoneResetSummary: 'Код для сброса нужен для номера',
@@ -1252,10 +2354,10 @@
       rulesTitle: 'Акции и правила начисления', profileTitle: 'Мой профиль', profileEditTitle: 'Изменить данные', profileEditFirstName: 'Имя', profileEditLastName: 'Фамилия', profileEditPatronymic: 'Отчество', profileEditBirth: 'Дата рождения', profileEditPhoto: 'Фотография', profilePhotoPick: 'Добавить фото', profilePhotoHint: 'Сожмем и подгоним изображение автоматически', profilePhotoRemove: 'Удалить фото', profilePhotoInvalid: 'Выберите изображение', profilePhotoTooLarge: 'Исходный файл должен быть не больше 12 МБ', profileSave: 'Сохранить', profileSaving: 'Сохранение...',
       navHome: 'Главная', navQr: 'QR-код', navHistory: 'История', navNews: 'Новости', navProfile: 'Профиль', invalidPhone: 'Введите корректный номер телефона', sendError: 'Ошибка отправки', enterCode: 'Введите код', invalidCode: 'Неверный код',
       testMode: 'Код подтверждения: <b>{code}</b>', cashierCodeHint: 'Попросите кассира выдать новый одноразовый код и введите его ниже', selfCodeHint: 'Сохраните этот код. Повторно самостоятельно получить его нельзя', fuelLoadError: 'Не удалось загрузить цены', fuelEmpty: 'Цены пока не заданы', updated: 'обновлено:', phone: 'Телефон', name: 'Полное имя', birthDate: 'Дата рождения', bonusBalance: 'Бонусный баланс', totalSpent: 'Потрачено всего', regDate: 'Дата регистрации', editData: 'Изменить данные', supportTitle: 'Помощь и безопасность', supportText: 'Связь с поддержкой и официальная политика конфиденциальности приложения.', supportContact: 'Контакт', supportEmail: 'Почта', privacyPolicyLabel: 'Политика', privacyPolicyValue: 'Конфиденциальность',
-      noName: '—', noDate: '—', txEmpty: 'Операций пока нет', accrual: 'Начисление', redeem: 'Списание', expire: 'Сгорание', cancellation: 'Отмена чека', bonusShort: 'бон.', rulesEmpty: 'Акций пока нет', locFuel: 'Топливо', locBase: 'Магазин', allLevels: 'Все уровни', levelBronze: 'Бронза', levelSilver: 'Серебро', levelGold: 'Золото', typePercent: 'процент', typeLiter: 'бонусов/л', typeFixed: 'фиксировано', from: 'с', until: 'до', loadSaveError: 'Ошибка сохранения', language: 'Язык интерфейса', phonePlaceholder: '+7 (999) 123-45-67 / +992 90 123 45 67', codePlaceholder: '0000', profileEditFirstNamePlaceholder: 'Введите имя', profileEditLastNamePlaceholder: 'Введите фамилию', profileEditPatronymicPlaceholder: 'Введите отчество', profileExpiryTitle: 'Сроки сгорания бонусов', profileExpiryEmpty: 'Активных бонусов со сроком сгорания нет', profileExpiryIssued: 'Выдано', profileSummaryTitle: 'Итоги по карте', profileSummaryAccrued: 'Всего начислено', profileSummaryRedeemed: 'Всего списано', profileSummaryCancelled: 'Отмен чеков', historyReason: 'Причина', historyReceipt: 'Чек', historyCancelReceipt: 'Чек отмены', historyNoDetails: 'Без дополнительных данных', offlineCachedData: 'Связь слабая. Показаны последние сохраненные данные', offlineBackOnline: 'Связь восстановлена. Обновляем данные', offlineNoCache: 'Связь слабая, сохраненных данных пока нет'
+      noName: '—', noDate: '—', txEmpty: 'Операций пока нет', accrual: 'Начисление', redeem: 'Списание', expire: 'Сгорание', cancellation: 'Отмена чека', bonusShort: 'бон.', rulesEmpty: 'Акций пока нет', locFuel: 'Топливо', locBase: 'Магазин', allLevels: 'Все уровни', levelBronze: 'Бронза', levelSilver: 'Серебро', levelGold: 'Золото', typePercent: 'процент', typeLiter: 'бонусов/л', typeFixed: 'фиксировано', from: 'с', until: 'до', loadSaveError: 'Ошибка сохранения', language: 'Язык интерфейса', phonePlaceholder: '+7 или +992', codePlaceholder: '0000', profileEditFirstNamePlaceholder: 'Введите имя', profileEditLastNamePlaceholder: 'Введите фамилию', profileEditPatronymicPlaceholder: 'Введите отчество', profileExpiryTitle: 'Сроки сгорания бонусов', profileExpiryEmpty: 'Активных бонусов со сроком сгорания нет', profileExpiryIssued: 'Выдано', profileSummaryTitle: 'Итоги по карте', profileSummaryAccrued: 'Всего начислено', profileSummaryRedeemed: 'Всего списано', profileSummaryCancelled: 'Отмен чеков', historyReason: 'Причина', historyReceipt: 'Чек', historyCancelReceipt: 'Чек отмены', historyNoDetails: 'Без дополнительных данных', offlineCachedData: 'Связь слабая. Показаны последние сохраненные данные', offlineBackOnline: 'Связь восстановлена. Обновляем данные', offlineNoCache: 'Связь слабая, сохраненных данных пока нет'
     },
     en: {
-      brand: 'AZS Bonus', subtitle: 'Bonus program for clients', phoneStep: 'Login by phone number', phoneLabel: 'Phone number', sendCode: 'Get code', sending: 'Checking number...', phoneHint: 'You can get the first code here. Any next code must be issued by the cashier',
+      brand: 'RAVIL', subtitle: 'Bonus program for clients', phoneStep: 'Login by phone number', phoneLabel: 'Phone number', sendCode: 'Get code', sending: 'Checking number...', phoneHint: 'You can get the first code here. Any next code must be issued by the cashier',
       codeStep: 'Enter the one-time code', codeLabel: 'Verification code', login: 'Login', back: '← Change number', verify: 'Verifying...', greeting: 'Welcome,', client: 'Client', logout: 'Logout',
       passwordMode: 'Login with password', passwordStep: 'Password login', passwordLabel: 'Password', passwordPlaceholder: 'Enter your password', passwordLogin: 'Login with password', passwordForgot: 'Forgot password?', passwordResetStep: 'Reset password', passwordResetCodeLabel: 'One-time code', passwordResetAction: 'Save new password', passwordResetHint: 'Ask the cashier for a one-time code to reset your password',
       setPasswordStep: 'Create a password', setPasswordHint: 'Save a password once to log in without a code next time.', newPasswordLabel: 'New password', newPasswordPlaceholder: 'At least 6 characters', confirmPasswordLabel: 'Repeat password', confirmPasswordPlaceholder: 'Repeat password', savePassword: 'Save password', savePasswordLoading: 'Saving...', continueLater: 'Later', authPhoneSummary: 'Login for number', authPhoneCodeSummary: 'A login code is needed for', authPhoneSetSummary: 'Verified number', authPhoneResetSummary: 'A reset code is needed for',
@@ -1266,10 +2368,10 @@
       rulesTitle: 'Offers and accrual rules', profileTitle: 'My profile', profileEditTitle: 'Edit data', profileEditFirstName: 'First name', profileEditLastName: 'Last name', profileEditPatronymic: 'Patronymic', profileEditBirth: 'Birth date', profileEditPhoto: 'Photo', profilePhotoPick: 'Add photo', profilePhotoHint: 'We will resize and compress it automatically', profilePhotoRemove: 'Remove photo', profilePhotoInvalid: 'Choose an image file', profilePhotoTooLarge: 'Source file must be smaller than 12 MB', profileSave: 'Save', profileSaving: 'Saving...',
       navHome: 'Home', navQr: 'QR code', navHistory: 'History', navNews: 'News', navProfile: 'Profile', invalidPhone: 'Enter a valid phone number', sendError: 'Send error', enterCode: 'Enter the code', invalidCode: 'Invalid code',
       testMode: 'Verification code: <b>{code}</b>', cashierCodeHint: 'Ask the cashier for a new one-time code and enter it below', selfCodeHint: 'Save this code. You cannot request it yourself again', fuelLoadError: 'Failed to load prices', fuelEmpty: 'Prices are not set yet', updated: 'updated:', phone: 'Phone', name: 'Full name', birthDate: 'Birth date', bonusBalance: 'Bonus balance', totalSpent: 'Total spent', regDate: 'Registration date', editData: 'Edit data', supportTitle: 'Help and privacy', supportText: 'Quick support access and the official privacy policy for the app.', supportContact: 'Contact', supportEmail: 'Email', privacyPolicyLabel: 'Policy', privacyPolicyValue: 'Privacy',
-      noName: '—', noDate: '—', txEmpty: 'No operations yet', accrual: 'Accrual', redeem: 'Redemption', expire: 'Expiration', cancellation: 'Receipt cancellation', bonusShort: 'bon.', rulesEmpty: 'No offers yet', locFuel: 'Fuel', locBase: 'Store', allLevels: 'All levels', levelBronze: 'Bronze', levelSilver: 'Silver', levelGold: 'Gold', typePercent: 'percent', typeLiter: 'bonuses/l', typeFixed: 'fixed', from: 'from', until: 'until', loadSaveError: 'Save error', language: 'Interface language', phonePlaceholder: '+7 (999) 123-45-67 / +992 90 123 45 67', codePlaceholder: '0000', profileEditFirstNamePlaceholder: 'Enter first name', profileEditLastNamePlaceholder: 'Enter last name', profileEditPatronymicPlaceholder: 'Enter patronymic', profileExpiryTitle: 'Bonus expiry schedule', profileExpiryEmpty: 'No active expiring bonuses', profileExpiryIssued: 'Issued', profileSummaryTitle: 'Card summary', profileSummaryAccrued: 'Total accrued', profileSummaryRedeemed: 'Total redeemed', profileSummaryCancelled: 'Receipt cancellations', historyReason: 'Reason', historyReceipt: 'Receipt', historyCancelReceipt: 'Cancellation receipt', historyNoDetails: 'No extra details', offlineCachedData: 'Connection is weak. Showing the latest saved data', offlineBackOnline: 'Connection restored. Refreshing data', offlineNoCache: 'Connection is weak and no saved data is available yet'
+      noName: '—', noDate: '—', txEmpty: 'No operations yet', accrual: 'Accrual', redeem: 'Redemption', expire: 'Expiration', cancellation: 'Receipt cancellation', bonusShort: 'bon.', rulesEmpty: 'No offers yet', locFuel: 'Fuel', locBase: 'Store', allLevels: 'All levels', levelBronze: 'Bronze', levelSilver: 'Silver', levelGold: 'Gold', typePercent: 'percent', typeLiter: 'bonuses/l', typeFixed: 'fixed', from: 'from', until: 'until', loadSaveError: 'Save error', language: 'Interface language', phonePlaceholder: '+7 or +992', codePlaceholder: '0000', profileEditFirstNamePlaceholder: 'Enter first name', profileEditLastNamePlaceholder: 'Enter last name', profileEditPatronymicPlaceholder: 'Enter patronymic', profileExpiryTitle: 'Bonus expiry schedule', profileExpiryEmpty: 'No active expiring bonuses', profileExpiryIssued: 'Issued', profileSummaryTitle: 'Card summary', profileSummaryAccrued: 'Total accrued', profileSummaryRedeemed: 'Total redeemed', profileSummaryCancelled: 'Receipt cancellations', historyReason: 'Reason', historyReceipt: 'Receipt', historyCancelReceipt: 'Cancellation receipt', historyNoDetails: 'No extra details', offlineCachedData: 'Connection is weak. Showing the latest saved data', offlineBackOnline: 'Connection restored. Refreshing data', offlineNoCache: 'Connection is weak and no saved data is available yet'
     },
     tg: {
-      brand: 'АЗС Бонус', subtitle: 'Барномаи бонусӣ барои мизоҷон', phoneStep: 'Вуруд бо рақами телефон', phoneLabel: 'Рақами телефон', sendCode: 'Гирифтани код', sending: 'Рақам санҷида истодааст...', phoneHint: 'Коди аввалро аз ҳамин ҷо гирифтан мумкин аст. Коди такрориро танҳо хазинадор медиҳад',
+      brand: 'RAVIL', subtitle: 'Барномаи бонусӣ барои мизоҷон', phoneStep: 'Вуруд бо рақами телефон', phoneLabel: 'Рақами телефон', sendCode: 'Гирифтани код', sending: 'Рақам санҷида истодааст...', phoneHint: 'Коди аввалро аз ҳамин ҷо гирифтан мумкин аст. Коди такрориро танҳо хазинадор медиҳад',
       codeStep: 'Коди якдафъаинаро ворид кунед', codeLabel: 'Коди тасдиқ', login: 'Ворид шудан', back: '← Иваз кардани рақам', verify: 'Санҷида истодааст...', greeting: 'Хуш омадед,', client: 'Мизоҷ', logout: 'Баромадан',
       passwordMode: 'Вуруд бо парол', passwordStep: 'Вуруд бо парол', passwordLabel: 'Парол', passwordPlaceholder: 'Паролро ворид кунед', passwordLogin: 'Вуруд бо парол', passwordForgot: 'Паролро фаромӯш кардед?', passwordResetStep: 'Барқарорсозии парол', passwordResetCodeLabel: 'Коди якдафъаина', passwordResetAction: 'Сабти пароли нав', passwordResetHint: 'Барои барқарорсозии парол аз хазинадор коди якдафъаина пурсед',
       setPasswordStep: 'Парол созед', setPasswordHint: 'Паролро як бор нигоҳ доред, то баъд бе код ворид шавед.', newPasswordLabel: 'Пароли нав', newPasswordPlaceholder: 'Камаш 6 рамз', confirmPasswordLabel: 'Паролро такрор кунед', confirmPasswordPlaceholder: 'Паролро такрор кунед', savePassword: 'Сабти парол', savePasswordLoading: 'Сабт шуда истодааст...', continueLater: 'Баъдтар', authPhoneSummary: 'Вуруд барои рақам', authPhoneCodeSummary: 'Коди воридшавӣ барои ин рақам лозим аст', authPhoneSetSummary: 'Рақам тасдиқ шуд', authPhoneResetSummary: 'Коди барқарорсозӣ барои ин рақам лозим аст',
@@ -1280,7 +2382,7 @@
       rulesTitle: 'Аксияҳо ва қоидаҳои ҳисобкунӣ', profileTitle: 'Профили ман', profileEditTitle: 'Тағйири маълумот', profileEditFirstName: 'Ном', profileEditLastName: 'Насаб', profileEditPatronymic: 'Номи падар', profileEditBirth: 'Санаи таваллуд', profileEditPhoto: 'Акс', profilePhotoPick: 'Иловаи акс', profilePhotoHint: 'Акс худкор хурд ва фишурда мешавад', profilePhotoRemove: 'Нест кардани акс', profilePhotoInvalid: 'Файли тасвирро интихоб кунед', profilePhotoTooLarge: 'Файли аслӣ бояд аз 12 МБ калон набошад', profileSave: 'Сабт кардан', profileSaving: 'Дар ҳоли сабт...',
       navHome: 'Асосӣ', navQr: 'QR-код', navHistory: 'Таърих', navNews: 'Хабарҳо', navProfile: 'Профил', invalidPhone: 'Рақами дурустро ворид кунед', sendError: 'Хатои фиристодан', enterCode: 'Кодро ворид кунед', invalidCode: 'Код нодуруст аст',
       testMode: 'Коди тасдиқ: <b>{code}</b>', cashierCodeHint: 'Аз хазинадор коди нави якдафъаина пурсед ва онро дар поён ворид кунед', selfCodeHint: 'Ин кодро нигоҳ доред. Боз худатон онро гирифта наметавонед', fuelLoadError: 'Боркунии нархҳо иҷро нашуд', fuelEmpty: 'Ҳоло нархҳо муайян нашудаанд', updated: 'нав шуд:', phone: 'Телефон', name: 'Номи пурра', birthDate: 'Санаи таваллуд', bonusBalance: 'Бақияи бонус', totalSpent: 'Ҳамагӣ харҷ шуд', regDate: 'Санаи сабт', editData: 'Тағйири маълумот', supportTitle: 'Кумак ва амният', supportText: 'Дастрасии зуд ба дастгирӣ ва сиёсати расмии махфият барои барнома.', supportContact: 'Тамос', supportEmail: 'Почта', privacyPolicyLabel: 'Сиёсат', privacyPolicyValue: 'Махфият',
-      noName: '—', noDate: '—', txEmpty: 'Ҳоло амалиёт нест', accrual: 'Ҳисобкунӣ', redeem: 'Ҳисоббарорӣ', expire: 'Сӯхтан', cancellation: 'Бекоркунии чек', bonusShort: 'бон.', rulesEmpty: 'Ҳоло аксия нест', locFuel: 'Сӯзишворӣ', locBase: 'Мағоза', allLevels: 'Ҳама сатҳҳо', levelBronze: 'Биринҷӣ', levelSilver: 'Нуқра', levelGold: 'Тилло', typePercent: 'фоиз', typeLiter: 'бонус/л', typeFixed: 'собит', from: 'аз', until: 'то', loadSaveError: 'Хатои сабт', language: 'Забони интерфейс', phonePlaceholder: '+7 (999) 123-45-67 / +992 90 123 45 67', codePlaceholder: '0000', profileEditFirstNamePlaceholder: 'Номро ворид кунед', profileEditLastNamePlaceholder: 'Насабро ворид кунед', profileEditPatronymicPlaceholder: 'Номи падарро ворид кунед', profileExpiryTitle: 'Муҳлати сӯхтани бонусҳо', profileExpiryEmpty: 'Бонусҳои фаъол барои сӯхтан нестанд', profileExpiryIssued: 'Дода шуд', profileSummaryTitle: 'Хулосаи корт', profileSummaryAccrued: 'Ҳамагӣ ҳисоб шуд', profileSummaryRedeemed: 'Ҳамагӣ ҳисоббарорӣ шуд', profileSummaryCancelled: 'Бекоркунии чекҳо', historyReason: 'Сабаб', historyReceipt: 'Чек', historyCancelReceipt: 'Чеки бекоркунӣ', historyNoDetails: 'Маълумоти иловагӣ нест', offlineCachedData: 'Алоқа суст аст. Маълумоти охирини нигоҳдошташуда нишон дода мешавад', offlineBackOnline: 'Алоқа барқарор шуд. Маълумот нав мешавад', offlineNoCache: 'Алоқа суст аст ва ҳоло маълумоти нигоҳдошташуда нест'
+      noName: '—', noDate: '—', txEmpty: 'Ҳоло амалиёт нест', accrual: 'Ҳисобкунӣ', redeem: 'Ҳисоббарорӣ', expire: 'Сӯхтан', cancellation: 'Бекоркунии чек', bonusShort: 'бон.', rulesEmpty: 'Ҳоло аксия нест', locFuel: 'Сӯзишворӣ', locBase: 'Мағоза', allLevels: 'Ҳама сатҳҳо', levelBronze: 'Биринҷӣ', levelSilver: 'Нуқра', levelGold: 'Тилло', typePercent: 'фоиз', typeLiter: 'бонус/л', typeFixed: 'собит', from: 'аз', until: 'то', loadSaveError: 'Хатои сабт', language: 'Забони интерфейс', phonePlaceholder: '+7 ё +992', codePlaceholder: '0000', profileEditFirstNamePlaceholder: 'Номро ворид кунед', profileEditLastNamePlaceholder: 'Насабро ворид кунед', profileEditPatronymicPlaceholder: 'Номи падарро ворид кунед', profileExpiryTitle: 'Муҳлати сӯхтани бонусҳо', profileExpiryEmpty: 'Бонусҳои фаъол барои сӯхтан нестанд', profileExpiryIssued: 'Дода шуд', profileSummaryTitle: 'Хулосаи корт', profileSummaryAccrued: 'Ҳамагӣ ҳисоб шуд', profileSummaryRedeemed: 'Ҳамагӣ ҳисоббарорӣ шуд', profileSummaryCancelled: 'Бекоркунии чекҳо', historyReason: 'Сабаб', historyReceipt: 'Чек', historyCancelReceipt: 'Чеки бекоркунӣ', historyNoDetails: 'Маълумоти иловагӣ нест', offlineCachedData: 'Алоқа суст аст. Маълумоти охирини нигоҳдошташуда нишон дода мешавад', offlineBackOnline: 'Алоқа барқарор шуд. Маълумот нав мешавад', offlineNoCache: 'Алоқа суст аст ва ҳоло маълумоти нигоҳдошташуда нест'
     }
   };
 
@@ -1426,7 +2528,8 @@
     document.getElementById('btn-reset-back').textContent = mt('back');
     document.getElementById('mAuthPhoneSummaryReset').textContent = mt('authPhoneResetSummary');
     document.getElementById('mHeaderGreeting').textContent = mt('greeting');
-    document.getElementById('mLogoutBtn').textContent = mt('logout');
+    document.getElementById('mLogoutBtn').setAttribute('aria-label', mt('logout'));
+    document.getElementById('mLogoutBtn').title = mt('logout');
     if (!profile) {
       document.getElementById('hdr-name').textContent = mt('client');
     }
@@ -1629,7 +2732,7 @@
   function renderNews() {
     const container = document.getElementById('news-container');
     if (!newsItems.length) {
-      container.innerHTML = `<div class="tx-empty">${mt('newsEmpty')}</div>`;
+      container.innerHTML = `<div class="tx-empty">${mt('newsEmpty')}</div>` ;
       return;
     }
 
@@ -2067,7 +3170,8 @@
     }
     applyMobileLocale();
     const name = getProfileShortName(data);
-    document.getElementById('hdr-name').textContent = name;
+    document.getElementById('hdr-name').textContent = name === data.phone ? mt('client') : name;
+    document.getElementById('hdr-phone').textContent = data.phone || '';
     document.getElementById('hdr-balance').textContent = mobileNumber(data.bonus_balance, 0);
     document.getElementById('stat-balance').textContent = mobileNumber(data.bonus_balance, 0);
     document.getElementById('stat-spent').textContent = mobileMoney(data.total_spent || 0, 0);
@@ -2094,13 +3198,14 @@
 
     if (!notice || !main || !sub) return;
 
-    if (!dateLabel || amount === null || amount === undefined) {
-      notice.style.display = 'block';
-      main.textContent = mt('expiryNoticeEmpty');
-      sub.textContent = mt('profileExpiryEmpty');
+    const remainingAmount = Number(amount);
+    if (!dateLabel || !Number.isFinite(remainingAmount) || remainingAmount <= 0) {
+      notice.hidden = true;
+      notice.style.display = 'none';
       return;
     }
 
+    notice.hidden = false;
     notice.style.display = 'block';
     main.textContent = dateLabel;
     sub.textContent = mt('expiryNoticeText')

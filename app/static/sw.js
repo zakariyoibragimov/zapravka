@@ -1,10 +1,11 @@
-const CACHE_NAME = 'azs-bonus-mobile-v5';
+const CACHE_NAME = 'azs-bonus-mobile-v7';
 const API_CACHE_NAME = 'azs-bonus-mobile-api-v3';
+const KEEP_CACHES = [CACHE_NAME, API_CACHE_NAME];
 const APP_SHELL = [
   '/mobile',
   '/manifest.webmanifest',
-  '/static/icons/azs-bonus-icon.svg',
-  '/static/icons/azs-bonus-maskable.svg',
+  '/static/icons/ravil-icon.svg',
+  '/static/icons/ravil-icon-192.png',
 ];
 
 self.addEventListener('install', (event) => {
@@ -17,7 +18,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) => Promise.all(
-      keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+      keys.filter((key) => !KEEP_CACHES.includes(key)).map((key) => caches.delete(key))
     ))
   );
   self.clients.claim();

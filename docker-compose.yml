@@ -45,7 +45,8 @@ services:
     build: .
     restart: unless-stopped
     ports:
-      - "8000:8000"
+      # Только localhost: снаружи приложение доступно через Caddy (HTTPS)
+      - "127.0.0.1:8000:8000"
     env_file:
       - .env
     environment:

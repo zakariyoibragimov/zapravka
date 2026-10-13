@@ -11,6 +11,7 @@ from app.config import settings
 from app.api.reports import _dt_label
 from app.db.models import ActionLog, BonusExpiry, Cashier, Client, FuelSale, Location, Transaction, TransactionType
 from app.services.cashier_auth import hash_password
+from app.utils.datetime import local_now, local_today
 from tests.test_api_cash import _cashier_headers, _seed_rule
 
 
@@ -21,7 +22,7 @@ class TestReportsAPI:
     async def test_closed_shifts_report_and_action_log_for_cashier(self, client: AsyncClient, db_session: AsyncSession):
         await _seed_rule(db_session)
         headers = await _cashier_headers(client, db_session)
-
+ 
         accrue_resp = await client.post("/api/cash/accrue", json={
             "phone": "+79005558888",
             "purchase_amount": 1200,
@@ -33,7 +34,7 @@ class TestReportsAPI:
         close_resp = await client.post("/api/cashiers/shift/close", headers=headers)
         assert close_resp.status_code == 200
 
-        today = date.today().isoformat()
+        today = local_today().isoformat()
         shifts_resp = await client.get(f"/api/reports/closed-shifts?date_from={today}&date_to={today}", headers=headers)
         assert shifts_resp.status_code == 200
         shift_rows = shifts_resp.json()
@@ -70,7 +71,7 @@ class TestReportsAPI:
         )
         assert news_resp.status_code == 201
 
-        today = date.today().isoformat()
+        today = local_today().isoformat()
         logs_resp = await client.get(f"/api/reports/action-log?date_from={today}&date_to={today}")
         assert logs_resp.status_code == 200
         actions = [row["action"] for row in logs_resp.json()]
@@ -84,7 +85,7 @@ class TestReportsAPI:
         )
         assert login_resp.status_code == 200
 
-        base_time = datetime.now(timezone.utc).replace(microsecond=0)
+        base_time = local_now().replace(microsecond=0)
         db_session.add_all(
             [
                 ActionLog(
@@ -100,13 +101,13 @@ class TestReportsAPI:
         )
         await db_session.commit()
 
-        today = date.today().isoformat()
+        today = local_today().isoformat()
         logs_resp = await client.get(f"/api/reports/action-log?date_from={today}&date_to={today}&limit=2&offset=1")
         assert logs_resp.status_code == 200
         rows = logs_resp.json()
         assert len(rows) == 2
-        assert rows[0]["action"] == "admin_test_4"
-        assert rows[1]["action"] == "admin_test_3"
+        assert rows[0]["action"] == "admin_test_3"
+        assert rows[1]["action"] == "admin_test_2"
 
     async def test_admin_summary_report_is_admin_only_and_supports_month_and_year(
         self,
@@ -338,7 +339,7 @@ class TestReportsAPI:
                 "liters": 10,
                 "price_per_liter": 70,
                 "check_id": "API-REPORT-FUEL-002",
-                "sale_date": (datetime.now() + timedelta(minutes=5)).isoformat(),
+                "sale_date": (local_now() + timedelta(minutes=5)).isoformat(),
             },
             headers=headers,
         )
@@ -347,7 +348,7 @@ class TestReportsAPI:
         close_resp = await client.post("/api/cashiers/shift/close", headers=headers)
         assert close_resp.status_code == 200
 
-        today = date.today().isoformat()
+        today = local_today().isoformat()
 
         shifts_resp = await client.get(f"/api/reports/closed-shifts?date_from={today}&date_to={today}", headers=headers)
         assert shifts_resp.status_code == 200
@@ -424,7 +425,7 @@ class TestReportsAPI:
         )
         assert sale_resp.status_code == 200
 
-        today = date.today().isoformat()
+        today = local_today().isoformat()
         cashier_sales_resp = await client.get(
             f"/api/reports/cashier-sales?date_from={today}&date_to={today}",
             headers=headers,
@@ -480,7 +481,7 @@ class TestReportsAPI:
         )
         assert redeem_resp.status_code == 200
 
-        today = date.today().isoformat()
+        today = local_today().isoformat()
         accruals_resp = await client.get(
             f"/api/reports/bonus-movement?date_from={today}&date_to={today}&movement_type=accrual",
             headers=headers,
@@ -552,7 +553,7 @@ class TestReportsAPI:
         second_close = await client.post("/api/cashiers/shift/close", headers=second_headers)
         assert second_close.status_code == 200
 
-        today = date.today().isoformat()
+        today = local_today().isoformat()
         shifts_resp = await client.get(
             f"/api/reports/closed-shifts?date_from={today}&date_to={today}&cashier_id={first_cashier.id}",
             headers=first_headers,

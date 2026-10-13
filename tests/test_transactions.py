@@ -39,8 +39,8 @@ async def _seed_rule(session: AsyncSession, location: Location, level: ClientLev
     session.add(rule)
     await session.flush()
     return rule
-
-
+ 
+   
 class TestAccrual:
     async def test_accrue_percent(self, db_session: AsyncSession):
         await _seed_rule(db_session, Location.base, ClientLevel.bronze, AccrualType.percent, Decimal("5"))
@@ -75,7 +75,7 @@ class TestAccrual:
             fuel_liters=None,
             cashier_id=None,
             check_id="CHK-MIN-099",
-            location=Location.base,
+            location=Location.base,   
         )
         at_threshold = await accrue(
             db_session,
@@ -125,7 +125,7 @@ class TestAccrual:
             accrual_value=Decimal("1.5"),
             min_purchase=Decimal("0"),
             active_from=date(2000, 1, 2),
-            active_to=None,
+            active_to=None, 
         )
         db_session.add(newer_rule)
         await db_session.flush()
@@ -150,7 +150,7 @@ class TestAccrual:
             purchase_amount=Decimal("1000"),
             cash_amount=Decimal("700"),
             fuel_liters=None,
-            cashier_id=None,
+            cashier_id=None, 
             check_id="CHK-CASH-ONLY",
             location=Location.base,
         )
@@ -159,12 +159,12 @@ class TestAccrual:
     async def test_idempotent_check_id(self, db_session: AsyncSession):
         """Повторное начисление с тем же check_id не должно удваивать бонусы."""
         await _seed_rule(db_session, Location.base, ClientLevel.bronze, AccrualType.percent, Decimal("10"))
-        kwargs = dict(
+        kwargs = dict( 
             phone="+79001111113",
             purchase_amount=Decimal("500"),
             fuel_liters=None,
             cashier_id=None,
-            check_id="CHK-IDEM",
+            check_id="CHK-IDEM",  
             location=Location.base,
         )
         tx1 = await accrue(db_session, **kwargs)
@@ -225,7 +225,7 @@ class TestRedeem:
             location=Location.base,
         )
         tx = await redeem(
-            db_session,
+            db_session,    
             phone="+79001333333",
             purchase_amount=Decimal("1000"),
             bonus_to_redeem=Decimal("9999"),

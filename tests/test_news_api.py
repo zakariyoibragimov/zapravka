@@ -19,7 +19,7 @@ async def _mobile_token(client: AsyncClient, db_session: AsyncSession, phone: st
     send_resp = await client.post("/api/mobile/auth/send-code", json={"phone": phone})
     assert send_resp.status_code == 200
     code = send_resp.json()["code"]
-
+ 
     verify_resp = await client.post(
         "/api/mobile/auth/verify",
         json={"phone": phone, "code": code},

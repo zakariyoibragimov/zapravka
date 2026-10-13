@@ -4,7 +4,9 @@ param(
 
   [string]$BaseUrl = '',
 
-  [string]$ProjectDir = 'android-twa'
+  [string]$ProjectDir = 'android-twa',
+
+  [switch]$AllowInsecureLocal
 )
 
 $ErrorActionPreference = 'Stop'
@@ -40,7 +42,7 @@ function Require-Command {
 
   $command = Get-Command $Name -ErrorAction SilentlyContinue
   if ($null -eq $command) {
-    throw "$Name не найден. $InstallHint"
+    throw "$Name not found. $InstallHint"
   }
   return $command
 }
@@ -84,6 +86,24 @@ function Test-PublicHttpsUrl {
   return $true
 }
 
+function Test-LocalUrl {
+  param([System.Uri]$Uri)
+
+  return @('localhost', '127.0.0.1', '::1').Contains($Uri.Host)
+}
+
+function Test-DnsResolvable {
+  param([string]$HostName)
+
+  try {
+    $null = Resolve-DnsName -Name $HostName -ErrorAction Stop
+    return $true
+  }
+  catch {
+    return $false
+  }
+}
+
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $envMap = Read-EnvFile -Path (Join-Path $repoRoot '.env')
 $resolvedBaseUrl = Get-BaseUrl -EnvMap $envMap -BaseUrlOverride $BaseUrl
@@ -92,7 +112,12 @@ $privacyUrl = if ($resolvedBaseUrl) { "$resolvedBaseUrl/privacy" } else { '' }
 $assetLinksUrl = if ($resolvedBaseUrl) { "$resolvedBaseUrl/.well-known/assetlinks.json" } else { '' }
 
 if (-not $resolvedBaseUrl) {
-  throw 'Укажите PUBLIC_APP_URL в .env или передайте -BaseUrl.'
+  throw 'Set PUBLIC_APP_URL in .env or pass -BaseUrl.'
+}
+
+$baseUri = [System.Uri]$resolvedBaseUrl
+if ((-not (Test-LocalUrl -Uri $baseUri)) -and (-not (Test-DnsResolvable -HostName $baseUri.Host))) {
+  Write-Warning "DNS lookup failed for host: $($baseUri.Host). The environment may not be able to resolve public DNS; continuing with direct HTTP checks."
 }
 
 Write-Host "Base URL: $resolvedBaseUrl"
@@ -101,35 +126,35 @@ Write-Host "Action: $Action"
 try {
   $manifest = Get-ResponseJson -Url $manifestUrl
 } catch {
-  throw "Не удалось загрузить manifest: $manifestUrl"
+  throw "Cannot load manifest: $manifestUrl. Check HTTPS certificate, TLS settings, reverse proxy, and route availability."
 }
 
 try {
   $privacyResponse = Invoke-WebRequest -Uri $privacyUrl -UseBasicParsing
 } catch {
-  throw "Не удалось открыть privacy policy: $privacyUrl"
+  throw "Cannot open privacy policy: $privacyUrl"
 }
 
 try {
   $assetLinks = Get-ResponseJson -Url $assetLinksUrl
 } catch {
-  throw "Не удалось загрузить assetlinks: $assetLinksUrl"
+  throw "Cannot load assetlinks: $assetLinksUrl"
 }
 
 if ($manifest.start_url -ne '/mobile') {
-  throw "Manifest start_url должен быть /mobile, сейчас: $($manifest.start_url)"
+  throw "Manifest start_url must be /mobile, got: $($manifest.start_url)"
 }
 
 if ($manifest.display -ne 'standalone') {
-  throw "Manifest display должен быть standalone, сейчас: $($manifest.display)"
+  throw "Manifest display must be standalone, got: $($manifest.display)"
 }
 
 if (-not $manifest.icons -or $manifest.icons.Count -lt 1) {
-  throw 'В manifest нет иконок приложения.'
+  throw 'Manifest has no app icons.'
 }
 
 if ($privacyResponse.StatusCode -ne 200) {
-  throw "Privacy policy вернула статус $($privacyResponse.StatusCode)"
+  throw "Privacy policy returned status $($privacyResponse.StatusCode)"
 }
 
 $packageName = if ($envMap.ContainsKey('ANDROID_APP_PACKAGE')) { $envMap.ANDROID_APP_PACKAGE } else { '' }
@@ -142,30 +167,40 @@ Write-Host "Android package: $packageName"
 
 if ($Action -eq 'check') {
   if (-not (Test-PublicHttpsUrl -Url $resolvedBaseUrl)) {
-    Write-Warning 'Для реальной Google Play публикации нужен публичный HTTPS URL, а не localhost/http.'
+    Write-Warning 'Real Play release requires a public HTTPS URL, not localhost/http.'
   }
   if (-not $packageName) {
-    Write-Warning 'Не заполнен ANDROID_APP_PACKAGE.'
+    Write-Warning 'ANDROID_APP_PACKAGE is empty.'
   }
   if (-not $fingerprints) {
-    Write-Warning 'Не заполнен ANDROID_SHA256_CERT_FINGERPRINTS. TWA validation будет неполной до настройки signing key.'
+    Write-Warning 'ANDROID_SHA256_CERT_FINGERPRINTS is empty. TWA validation is incomplete until signing key is configured.'
   }
-  Write-Host 'PWA/TWA readiness check завершён.'
+  Write-Host 'PWA/TWA readiness check completed.'
   exit 0
 }
 
-if (-not (Test-PublicHttpsUrl -Url $resolvedBaseUrl)) {
-  throw 'Для init/build нужен публичный HTTPS URL в PUBLIC_APP_URL.'
+$isPublicHttps = Test-PublicHttpsUrl -Url $resolvedBaseUrl
+$isLocalUrl = Test-LocalUrl -Uri $baseUri
+
+if (-not $isPublicHttps) {
+  if (-not ($AllowInsecureLocal -and $isLocalUrl)) {
+    throw 'init/build require a public HTTPS URL in PUBLIC_APP_URL. For local dry-run use -AllowInsecureLocal with localhost/127.0.0.1.'
+  }
+  Write-Warning 'Running init/build in local insecure mode. Output is for dry-run only and not Play-publishable.'
 }
 
 if (-not $packageName) {
-  throw 'Заполните ANDROID_APP_PACKAGE в .env перед TWA init/build.'
+  throw 'Set ANDROID_APP_PACKAGE in .env before TWA init/build.'
 }
 
-Require-Command -Name 'npm' -InstallHint 'Установите Node.js с npm.' | Out-Null
-Require-Command -Name 'bubblewrap' -InstallHint 'Установите Bubblewrap: npm install -g @bubblewrap/cli' | Out-Null
+Require-Command -Name 'npm' -InstallHint 'Install Node.js with npm.' | Out-Null
+Require-Command -Name 'bubblewrap' -InstallHint 'Install Bubblewrap: npm install -g @bubblewrap/cli' | Out-Null
 
 $projectPath = Join-Path $repoRoot $ProjectDir
+$dangerousProjectDirs = @('.', '.\\', '/', 'app', '.\\app')
+if ($dangerousProjectDirs -contains $ProjectDir.ToLowerInvariant()) {
+  throw "Unsafe -ProjectDir '$ProjectDir'. Use a dedicated folder like 'android-twa-local' to avoid overwriting backend files."
+}
 if (-not (Test-Path $projectPath)) {
   New-Item -ItemType Directory -Path $projectPath | Out-Null
 }
@@ -176,22 +211,22 @@ try {
 
   if ($Action -eq 'init') {
     if ($hasFiles) {
-      throw "Папка $ProjectDir уже не пустая. Очистите её или укажите другую через -ProjectDir."
+      throw "Folder $ProjectDir is not empty. Clean it or pass another -ProjectDir."
     }
 
-    Write-Host 'Запускаю bubblewrap init. Bubblewrap может задать вопросы про Android SDK/JDK и подпись.'
+    Write-Host 'Starting bubblewrap init. Bubblewrap may ask questions about Android SDK/JDK and signing.'
     bubblewrap init --manifest=$manifestUrl
-    Write-Host "Android TWA project инициализирован в $projectPath"
+    Write-Host "Android TWA project initialized in $projectPath"
   }
 
   if ($Action -eq 'build') {
     if (-not $hasFiles) {
-      throw "Папка $ProjectDir пустая. Сначала выполните init: ./scripts/google_play_twa.ps1 -Action init"
+      throw "Folder $ProjectDir is empty. Run init first: ./scripts/google_play_twa.ps1 -Action init"
     }
 
-    Write-Host 'Запускаю bubblewrap build...'
+    Write-Host 'Starting bubblewrap build...'
     bubblewrap build
-    Write-Host 'Bubblewrap build завершён. Ищите .aab/.apk в Android-проекте.'
+    Write-Host 'Bubblewrap build completed. Check Android project output for .aab/.apk.'
   }
 }
 finally {

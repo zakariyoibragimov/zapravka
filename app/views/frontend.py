@@ -131,9 +131,9 @@ async def web_manifest():
     return JSONResponse(
         {
             "id": "/mobile",
-            "name": "АЗС Бонус",
-            "short_name": "АЗС Бонус",
-            "description": "Бонусная программа для клиентов АЗС и магазинов.",
+            "name": "RAVIL",
+            "short_name": "RAVIL",
+            "description": "Мобильное приложение программы лояльности RAVIL.",
             "start_url": "/mobile",
             "scope": "/",
             "display": "standalone",
@@ -145,16 +145,34 @@ async def web_manifest():
             "prefer_related_applications": False,
             "icons": [
                 {
-                    "src": "/static/icons/azs-bonus-icon.svg",
-                    "sizes": "any",
-                    "type": "image/svg+xml",
+                    "src": "/static/icons/ravil-icon-192.png",
+                    "sizes": "192x192",
+                    "type": "image/png",
                     "purpose": "any"
                 },
                 {
-                    "src": "/static/icons/azs-bonus-maskable.svg",
+                    "src": "/static/icons/ravil-icon-512.png",
+                    "sizes": "512x512",
+                    "type": "image/png",
+                    "purpose": "any"
+                },
+                {
+                    "src": "/static/icons/ravil-maskable-192.png",
+                    "sizes": "192x192",
+                    "type": "image/png",
+                    "purpose": "maskable"
+                },
+                {
+                    "src": "/static/icons/ravil-maskable-512.png",
+                    "sizes": "512x512",
+                    "type": "image/png",
+                    "purpose": "maskable"
+                },
+                {
+                    "src": "/static/icons/ravil-icon.svg",
                     "sizes": "any",
                     "type": "image/svg+xml",
-                    "purpose": "maskable"
+                    "purpose": "any"
                 },
             ],
         }

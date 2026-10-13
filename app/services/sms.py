@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 import random
 import string
@@ -23,6 +24,7 @@ except ImportError:
     _redis_available = False
 
 _redis_client = None
+REDIS_OP_TIMEOUT_SECONDS = 0.75
 
 
 class SMSRateLimitError(Exception):
@@ -38,7 +40,13 @@ class SMSDeliveryError(Exception):
 def _get_redis():
     global _redis_client
     if _redis_available and _redis_client is None:
-        _redis_client = aioredis.from_url(settings.REDIS_URL, decode_responses=True)
+        _redis_client = aioredis.from_url(
+            settings.REDIS_URL,
+            decode_responses=True,
+            socket_connect_timeout=REDIS_OP_TIMEOUT_SECONDS,
+            socket_timeout=REDIS_OP_TIMEOUT_SECONDS,
+            retry_on_timeout=False,
+        )
     return _redis_client
 
 
@@ -97,7 +105,7 @@ async def _store_get(key: str) -> str | None:
     redis_client = _get_redis()
     if redis_client is not None:
         try:
-            return await redis_client.get(key)
+            return await asyncio.wait_for(redis_client.get(key), timeout=REDIS_OP_TIMEOUT_SECONDS)
         except Exception:
             pass
     return _memory_get(key)
@@ -107,7 +115,7 @@ async def _store_ttl(key: str) -> int:
     redis_client = _get_redis()
     if redis_client is not None:
         try:
-            return await redis_client.ttl(key)
+            return await asyncio.wait_for(redis_client.ttl(key), timeout=REDIS_OP_TIMEOUT_SECONDS)
         except Exception:
             pass
     return _memory_ttl(key)
@@ -117,7 +125,10 @@ async def _store_setex(key: str, ttl_seconds: int, value: str) -> None:
     redis_client = _get_redis()
     if redis_client is not None:
         try:
-            await redis_client.setex(key, ttl_seconds, value)
+            await asyncio.wait_for(
+                redis_client.setex(key, ttl_seconds, value),
+                timeout=REDIS_OP_TIMEOUT_SECONDS,
+            )
             return
         except Exception:
             pass
@@ -128,7 +139,7 @@ async def _store_delete(*keys: str) -> None:
     redis_client = _get_redis()
     if redis_client is not None:
         try:
-            await redis_client.delete(*keys)
+            await asyncio.wait_for(redis_client.delete(*keys), timeout=REDIS_OP_TIMEOUT_SECONDS)
             return
         except Exception:
             pass

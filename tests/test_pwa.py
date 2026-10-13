@@ -11,9 +11,22 @@ class TestPWA:
         assert resp.status_code == 200
         data = resp.json()
         assert data['id'] == '/mobile'
+        assert data['name'] == 'RAVIL'
+        assert data['short_name'] == 'RAVIL'
         assert data['start_url'] == '/mobile'
         assert data['display'] == 'standalone'
         assert data['icons']
+        png_icons = {
+            (icon['purpose'], icon['sizes'])
+            for icon in data['icons']
+            if icon['type'] == 'image/png'
+        }
+        for purpose in ('any', 'maskable'):
+            for sizes in ('192x192', '512x512'):
+                assert (purpose, sizes) in png_icons
+        for icon in data['icons']:
+            icon_resp = await client.get(icon['src'])
+            assert icon_resp.status_code == 200
 
     async def test_service_worker_available(self, client: AsyncClient):
         resp = await client.get('/sw.js')
@@ -32,6 +45,8 @@ class TestPWA:
         resp = await client.get('/mobile')
         assert resp.status_code == 200
         assert '/manifest.webmanifest' in resp.text
+        assert 'RAVIL' in resp.text
+        assert '/static/icons/ravil-icon.svg' in resp.text
         assert '/sw.js' in resp.text
         assert '/static/offline.js' in resp.text
 
@@ -46,7 +61,7 @@ class TestPWA:
         monkeypatch.setattr(settings, 'ANDROID_SHA256_CERT_FINGERPRINTS', '')
         resp = await client.get('/.well-known/assetlinks.json')
         assert resp.status_code == 200
-        assert resp.json() == []
+        assert resp.json() == [] 
 
     async def test_assetlinks_returns_android_target_when_configured(self, client: AsyncClient, monkeypatch):
         monkeypatch.setattr(settings, 'ANDROID_APP_PACKAGE', 'com.azsbonus.app')
