@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% block title %}Бонусные акции — RAVIL{% endblock %}
+
+{% block head %}
+<style>
+  .promo-card { border-left: 5px solid #94a3b8; transition: border-color .3s ease; }
+  .promo-card.on { border-left-color: #16a34a; }
+  .promo-switch .form-check-input { width: 3.2em; height: 1.7em; cursor: pointer; }
+  .promo-switch .form-check-input:checked { background-color: #16a34a; border-color: #16a34a; }
+  .promo-ico { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; font-size: 24px; flex: none; }
+  .promo-ico.ref { background: #eef2ff; }
+  .promo-ico.bday { background: #fff7ed; }
+  .promo-stats { display: flex; flex-wrap: wrap; gap: 8px; }
+  .promo-stats span { padding: 6px 12px; border-radius: 999px; background: #f1f5f9; font-size: .85rem; font-weight: 600; }
+  .promo-example { background: #f8fafc; border-radius: 10px; padding: 10px 12px; font-size: .9rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1><i class="bi bi-gift me-2 text-primary"></i><span data-lp="pageTitle">Бонусные акции</span></h1>
+  <div class="text-muted" data-lp="pageSubtitle">Дополнительные бонусы для клиентов. Каждую акцию включаете вы — по умолчанию они выключены.</div>
+</div>
+
+<!-- Приведи друга -->
+<div class="card shadow-sm mb-3 promo-card" id="refCard">
+  <div class="card-body">
+    <div class="d-flex flex-wrap align-items-start gap-3 mb-3">
+      <span class="promo-ico ref">🤝</span>
+      <div style="flex: 1 1 320px">
+        <h5 class="fw-bold mb-1" data-lp="refTitle">Приведи друга</h5>
+        <div class="text-muted small" data-lp="refHint">Клиент делится личным кодом из приложения. Друг указывает его при регистрации. После первой покупки друга бонусы получают оба — один раз на каждого нового клиента.</div>
+      </div>
+      <div class="form-check form-switch promo-switch d-flex align-items-center gap-2 m-0 ps-0">
+        <input class="form-check-input m-0" type="checkbox" role="switch" id="refEnabled">
+        <label class="form-check-label fw-semibold" for="refEnabled" id="refState"></label>
+      </div>
+    </div>
+    <div class="row g-3 align-items-end">
+      <div class="col-sm-4">
+        <label class="form-label small fw-semibold" for="refReferrer" data-lp="refReferrer">Бонус тому, кто пригласил</label>
+        <input type="number" class="form-control" id="refReferrer" min="0" step="0.01" placeholder="50">
+      </div>
+      <div class="col-sm-4">
+        <label class="form-label small fw-semibold" for="refFriend" data-lp="refFriend">Бонус новому клиенту (другу)</label>
+        <input type="number" class="form-control" id="refFriend" min="0" step="0.01" placeholder="30">
+      </div>
+      <div class="col-sm-4">
+        <label class="form-label small fw-semibold" for="refMin" data-lp="refMin">Минимальная первая покупка</label>
+        <input type="number" class="form-control" id="refMin" min="0" step="0.01" placeholder="0 — любая">
+      </div>
+      <div class="col-12 d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div class="promo-example" id="refExample"></div>
+        <button class="btn btn-primary" type="button" id="refSave" data-lp="save">Сохранить</button>
+      </div>
+      <div class="col-12 promo-stats" id="refStats"></div>
+    </div>
+  </div>
+</div>
+
+<!-- День рождения -->
+<div class="card shadow-sm mb-3 promo-card" id="bdayCard">
+  <div class="card-body">
+    <div class="d-flex flex-wrap align-items-start gap-3 mb-3">
+      <span class="promo-ico bday">🎂</span>
+      <div style="flex: 1 1 320px">
+        <h5 class="fw-bold mb-1" data-lp="bdayTitle">Бонус в день рождения</h5>
+        <div class="text-muted small" id="bdayHint"></div>
+      </div>
+      <div class="form-check form-switch promo-switch d-flex align-items-center gap-2 m-0 ps-0">
+        <input class="form-check-input m-0" type="checkbox" role="switch" id="bdayEnabled">
+        <label class="form-check-label fw-semibold" for="bdayEnabled" id="bdayState"></label>
+      </div>
+    </div>
+    <div class="row g-3 align-items-end">
+      <div class="col-sm-4">
+        <label class="form-label small fw-semibold" for="bdayBonus" data-lp="bdayBonus">Сколько бонусов дарить</label>
+        <input type="number" class="form-control" id="bdayBonus" min="0" step="0.01" placeholder="100">
+      </div>
+      <div class="col-sm-auto">
+        <button class="btn btn-primary" type="button" id="bdaySave" data-lp="save">Сохранить</button>
+      </div>
+      <div class="col-12 promo-stats" id="bdayStats"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const LP_TEXTS = {
+    ru: {},
+    en: {
+      pageTitle: 'Bonus promotions', pageSubtitle: 'Extra bonuses for clients. You turn each promotion on — they are off by default.',
+      refTitle: 'Invite a friend', refHint: 'A client shares a personal code from the app. The friend enters it when signing up. After the friend’s first purchase both get bonuses — once per new client.',
+      refReferrer: 'Bonus for the inviter', refFriend: 'Bonus for the new client (friend)', refMin: 'Minimum first purchase', save: 'Save',
+      bdayTitle: 'Birthday bonus', bdayBonus: 'Bonuses to give',
+      on: 'On', off: 'Off', saved: 'Saved',
+      refExample: 'The inviter gets {me}, the friend gets {friend} bonuses{min}.', refExampleMin: ' after a purchase from {sum}',
+      bdayHintText: 'On their birthday the client automatically gets bonuses once a year. The birth date must be set in the profile at least {d} days in advance — so the date can’t be moved for a bonus.',
+      statInvited: 'Joined by invitation', statRewarded: 'Made a purchase', statRefTotal: 'Bonuses given', statBdayYear: 'Congratulated this year', statBdayTotal: 'Bonuses given',
+    },
+    tg: {
+      pageTitle: 'Аксияҳои бонусӣ', pageSubtitle: 'Бонусҳои иловагӣ барои мизоҷон. Ҳар аксияро шумо фаъол мекунед — пешфарз хомӯшанд.',
+      refTitle: 'Дӯстро даъват кунед', refHint: 'Мизоҷ рамзи шахсиашро аз барнома мефиристад. Дӯст онро ҳангоми сабти ном ворид мекунад. Пас аз хариди аввали дӯст ҳарду бонус мегиранд — як маротиба барои ҳар мизоҷи нав.',
+      refReferrer: 'Бонус ба даъваткунанда', refFriend: 'Бонус ба мизоҷи нав (дӯст)', refMin: 'Хариди аввалини ҳадди ақал', save: 'Сабт',
+      bdayTitle: 'Бонус ба зодрӯз', bdayBonus: 'Чанд бонус тӯҳфа кунем',
+      on: 'Фаъол', off: 'Хомӯш', saved: 'Сабт шуд',
+      refExample: 'Даъваткунанда {me}, дӯст {friend} бонус мегирад{min}.', refExampleMin: ' пас аз харид аз {sum}',
+      bdayHintText: 'Дар зодрӯз мизоҷ соле як маротиба худкор бонус мегирад. Санаи таваллуд бояд дар профил ҳадди ақал {d} рӯз пеш нишон дода шавад — то санаро барои бонус кӯчонда натавонанд.',
+      statInvited: 'Бо даъват омаданд', statRewarded: 'Харид карданд', statRefTotal: 'Бонус дода шуд', statBdayYear: 'Имсол табрик шуданд', statBdayTotal: 'Бонус дода шуд',
+    },
+  };
+  Object.assign(LP_TEXTS.ru, {
+    on: 'Включено', off: 'Выключено', saved: 'Сохранено',
+    refExample: 'Пригласивший получит {me}, друг — {friend} бонусов{min}.', refExampleMin: ' после покупки от {sum}',
+    bdayHintText: 'В день рождения клиент автоматически получает бонусы — один раз в год. Дата рождения должна быть указана в профиле минимум за {d} дней — чтобы её нельзя было «передвинуть» ради бонуса.',
+    statInvited: 'Пришли по приглашению', statRewarded: 'Сделали покупку', statRefTotal: 'Выдано бонусов', statBdayYear: 'Поздравлено в этом году', statBdayTotal: 'Выдано бонусов',
+  });
+  document.querySelectorAll('[data-lp]').forEach((el) => {
+    if (!(el.dataset.lp in LP_TEXTS.ru)) LP_TEXTS.ru[el.dataset.lp] = el.textContent.trim();
+  });
+  function lp(key) {
+    const lang = window.appI18n?.getCurrentLanguage?.() || 'ru';
+    return (LP_TEXTS[lang] || {})[key] || LP_TEXTS.ru[key] || key;
+  }
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const num = (v) => (parseFloat(v) || 0).toLocaleString('ru-RU', { maximumFractionDigits: 2 });
+  let state = null;
+
+  async function api(method, url, body) {
+    const r = await fetch(url, { method, credentials: 'include', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(Array.isArray(data.detail) ? data.detail.map((d) => d.msg).join('; ') : (data.detail || 'Ошибка'));
+    return data;
+  }
+
+  function renderRefExample() {
+    const me = num(document.getElementById('refReferrer').value);
+    const friend = num(document.getElementById('refFriend').value);
+    const minVal = parseFloat(document.getElementById('refMin').value) || 0;
+    const min = minVal > 0 ? lp('refExampleMin').replace('{sum}', window.appI18n?.formatMoney ? appI18n.formatMoney(minVal) : num(minVal)) : '';
+    document.getElementById('refExample').textContent = lp('refExample').replace('{me}', me).replace('{friend}', friend).replace('{min}', min);
+  }
+  function render() {
+    if (!state) return;
+    document.querySelectorAll('[data-lp]').forEach((el) => { el.textContent = lp(el.dataset.lp); });
+    const ref = state.referral, bday = state.birthday, stats = state.stats;
+    document.getElementById('refEnabled').checked = ref.enabled;
+    document.getElementById('refState').textContent = lp(ref.enabled ? 'on' : 'off');
+    document.getElementById('refCard').classList.toggle('on', ref.enabled);
+    document.getElementById('refReferrer').value = parseFloat(ref.referrer_bonus) || '';
+    document.getElementById('refFriend').value = parseFloat(ref.friend_bonus) || '';
+    document.getElementById('refMin').value = parseFloat(ref.min_purchase) || '';
+    renderRefExample();
+    document.getElementById('refStats').innerHTML = [
+      `${esc(lp('statInvited'))}: <b>${stats.referral_invited}</b>`,
+      `${esc(lp('statRewarded'))}: <b>${stats.referral_rewarded}</b>`,
+      `${esc(lp('statRefTotal'))}: <b>${num(stats.referral_bonus_total)}</b>`,
+    ].map((t) => `<span>${t}</span>`).join('');
+
+    document.getElementById('bdayEnabled').checked = bday.enabled;
+    document.getElementById('bdayState').textContent = lp(bday.enabled ? 'on' : 'off');
+    document.getElementById('bdayCard').classList.toggle('on', bday.enabled);
+    document.getElementById('bdayBonus').value = parseFloat(bday.bonus) || '';
+    document.getElementById('bdayHint').textContent = lp('bdayHintText').replace('{d}', bday.min_days);
+    document.getElementById('bdayStats').innerHTML = [
+      `${esc(lp('statBdayYear'))}: <b>${stats.birthday_this_year}</b>`,
+      `${esc(lp('statBdayTotal'))}: <b>${num(stats.birthday_bonus_total)}</b>`,
+    ].map((t) => `<span>${t}</span>`).join('');
+  }
+  async function load() {
+    try { state = await api('GET', '/api/admin/loyalty'); render(); } catch (e) { showToast(e.message, 'danger'); }
+  }
+  async function saveReferral(enabledOverride) {
+    try {
+      state.referral = await api('PUT', '/api/admin/loyalty/referral', {
+        enabled: enabledOverride ?? document.getElementById('refEnabled').checked,
+        referrer_bonus: document.getElementById('refReferrer').value || '0',
+        friend_bonus: document.getElementById('refFriend').value || '0',
+        min_purchase: document.getElementById('refMin').value || '0',
+      });
+      showToast(lp('saved'), 'success');
+    } catch (e) { showToast(e.message, 'danger'); }
+    render();
+  }
+  async function saveBirthday(enabledOverride) {
+    try {
+      state.birthday = await api('PUT', '/api/admin/loyalty/birthday', {
+        enabled: enabledOverride ?? document.getElementById('bdayEnabled').checked,
+        bonus: document.getElementById('bdayBonus').value || '0',
+      });
+      showToast(lp('saved'), 'success');
+    } catch (e) { showToast(e.message, 'danger'); }
+    render();
+  }
+  document.getElementById('refEnabled').addEventListener('change', (e) => saveReferral(e.target.checked));
+  document.getElementById('refSave').addEventListener('click', () => saveReferral());
+  ['refReferrer', 'refFriend', 'refMin'].forEach((id) => document.getElementById(id).addEventListener('input', renderRefExample));
+  document.getElementById('bdayEnabled').addEventListener('change', (e) => saveBirthday(e.target.checked));
+  document.getElementById('bdaySave').addEventListener('click', () => saveBirthday());
+  window.addEventListener('app:locale-changed', render);
+  load();
+</script>
+{% endblock %}

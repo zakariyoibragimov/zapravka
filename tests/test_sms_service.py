@@ -224,3 +224,101 @@ async def test_verify_code_locks_after_two_failed_attempts(monkeypatch):
     assert second.remaining_attempts == 0
     assert second.locked is True
     assert third.ok is False
+
+
+class _TelegramGatewayClient(_FakeAsyncClient):
+    telegram_ok = True
+
+    async def post(self, url: str, **kwargs):
+        if "gatewayapi" in url:
+            _FakeAsyncClient.calls.append((url, kwargs))
+            if _TelegramGatewayClient.telegram_ok:
+                return _FakeResponse({"ok": True, "result": {"request_id": "req-1"}})
+            return _FakeResponse({"ok": False, "error": "PHONE_NUMBER_NOT_FOUND"})
+        return await super().post(url, **kwargs)
+
+
+def _configure_telegram_with_bytehand_fallback(monkeypatch, *, telegram_ok: bool = True) -> None:
+    _FakeAsyncClient.calls.clear()
+    _TelegramGatewayClient.telegram_ok = telegram_ok
+    monkeypatch.setattr(settings, "SMS_PROVIDER", "telegram")
+    monkeypatch.setattr(settings, "SMS_PROVIDER_FALLBACK", "bytehand")
+    monkeypatch.setattr(settings, "TELEGRAM_GATEWAY_TOKEN", "tg-token")
+    monkeypatch.setattr(settings, "TELEGRAM_GATEWAY_URL", "https://gatewayapi.telegram.test/sendVerificationMessage")
+    monkeypatch.setattr(settings, "SMS_PROVIDER_API_KEY", "bytehand-key")
+    monkeypatch.setattr(settings, "SMS_PROVIDER_SENDER", "SMS-INFO")
+    monkeypatch.setattr(settings, "SMS_PROVIDER_INTERNATIONAL_SENDER", "")
+    monkeypatch.setattr(settings, "SMS_PROVIDER_BYTEHAND_URL", "https://api.bytehand.test/v2/sms/messages")
+    monkeypatch.setattr(sms_service.httpx, "AsyncClient", _TelegramGatewayClient)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("phone", ["+79991234567", "+992927882299"])
+async def test_deliver_code_uses_telegram_gateway(monkeypatch, phone):
+    _configure_telegram_with_bytehand_fallback(monkeypatch)
+
+    channel = await sms_service.deliver_code(phone)
+
+    assert channel == "telegram"
+    assert len(_FakeAsyncClient.calls) == 1
+    url, request_kwargs = _FakeAsyncClient.calls[0]
+    assert url == "https://gatewayapi.telegram.test/sendVerificationMessage"
+    assert request_kwargs["headers"]["Authorization"] == "Bearer tg-token"
+    assert request_kwargs["json"]["phone_number"] == phone
+    code = request_kwargs["json"]["code"]
+    assert len(code) == settings.SMS_CODE_LENGTH
+    assert (await sms_service.verify_code(phone, code)).ok is True
+
+
+@pytest.mark.asyncio
+async def test_deliver_code_falls_back_to_sms_when_telegram_unavailable(monkeypatch):
+    _configure_telegram_with_bytehand_fallback(monkeypatch, telegram_ok=False)
+
+    channel = await sms_service.deliver_code("+992927882299")
+
+    assert channel == "bytehand"
+    assert [url for url, _ in _FakeAsyncClient.calls] == [
+        "https://gatewayapi.telegram.test/sendVerificationMessage",
+        "https://api.bytehand.test/v2/sms/messages",
+    ]
+    telegram_code = _FakeAsyncClient.calls[0][1]["json"]["code"]
+    assert _FakeAsyncClient.calls[1][1]["json"]["text"] == f"Code {telegram_code}"
+
+
+@pytest.mark.asyncio
+async def test_repeated_request_after_telegram_goes_via_sms(monkeypatch):
+    _configure_telegram_with_bytehand_fallback(monkeypatch)
+
+    first = await sms_service.deliver_code("+79991234567")
+    await sms_service._store_delete(sms_service._cooldown_key("+79991234567"))
+    second = await sms_service.deliver_code("+79991234567")
+
+    assert first == "telegram"
+    assert second == "bytehand"
+    assert _FakeAsyncClient.calls[-1][0] == "https://api.bytehand.test/v2/sms/messages"
+
+
+@pytest.mark.asyncio
+async def test_telegram_without_token_fails_over_to_sms(monkeypatch):
+    _configure_telegram_with_bytehand_fallback(monkeypatch)
+    monkeypatch.setattr(settings, "TELEGRAM_GATEWAY_TOKEN", "")
+
+    channel = await sms_service.deliver_code("+79991234567")
+
+    assert channel == "bytehand"
+
+
+@pytest.mark.asyncio
+async def test_lockout_keeps_resend_cooldown(monkeypatch):
+    """После блокировки неверными кодами новый код нельзя запросить сразу (защита от перебора)."""
+    monkeypatch.setattr(settings, "APP_ENV", "development")
+    monkeypatch.setattr(settings, "SMS_PROVIDER", "stub")
+    phone = "+79991230003"
+    await sms_service.send_code(phone)
+
+    await sms_service.verify_code(phone, "0000", max_attempts=2)
+    locked = await sms_service.verify_code(phone, "1111", max_attempts=2)
+    assert locked.locked is True
+
+    with pytest.raises(sms_service.SMSRateLimitError):
+        await sms_service.send_code(phone)

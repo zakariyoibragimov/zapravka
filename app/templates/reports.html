@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Отчёты — АЗС Бонус{% endblock %}
+{% block title %}Отчёты — RAVIL{% endblock %}
 
 {% block content %}
 <div class="page-header">
@@ -153,26 +153,21 @@ const REPORT_GROUPS = {
   admin: ['admin-summary'],
 };
 
-const nowForReports = new Date();
+// Даты отчётов — по времени АЗС (Душанбе), независимо от часового пояса компьютера
+const nowForReports = appI18n.stationDate().split('-').map(Number);
 if (document.getElementById('adminSummaryYear')) {
-  document.getElementById('adminSummaryYear').value = String(nowForReports.getFullYear());
+  document.getElementById('adminSummaryYear').value = String(nowForReports[0]);
 }
 if (document.getElementById('adminSummaryMonth')) {
-  document.getElementById('adminSummaryMonth').value = String(nowForReports.getMonth() + 1);
+  document.getElementById('adminSummaryMonth').value = String(nowForReports[1]);
 }
 
 function fmt(d, offset=0) {
-  const dt = new Date(d);
-  dt.setDate(dt.getDate() - offset);
-  return localDateValue(dt);
+  return appI18n.stationDate(d, -offset);
 }
 
 function localDateValue(d = new Date()) {
-  const dt = new Date(d);
-  const year = dt.getFullYear();
-  const month = String(dt.getMonth() + 1).padStart(2, '0');
-  const day = String(dt.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+  return appI18n.stationDate(d);
 }
 function setPeriod(days) {
   const today = localDateValue();
@@ -276,6 +271,110 @@ async function loadCashierFilterOptions() {
 }
 
 let reportAbortController = null;
+
+// Пагинация таблицы отчёта: данные приходят целиком (итоги считаются по всем строкам),
+// а таблица показывает их постранично.
+const REPORT_PAGE_SIZES = [25, 50, 100];
+const LS_REPORT_PAGE_SIZE = 'azs_report_page_size';
+let reportPageSize = (() => {
+  try {
+    const saved = parseInt(localStorage.getItem(LS_REPORT_PAGE_SIZE), 10);
+    return REPORT_PAGE_SIZES.includes(saved) ? saved : 25;
+  } catch { return 25; }
+})();
+let reportPage = 1;
+let reportPagerKey = '';
+let reportPagerRows = [];
+let reportPagerColumns = [];
+
+function reportPageCount() {
+  return Math.max(1, Math.ceil(reportPagerRows.length / reportPageSize));
+}
+
+function reportPagerPages(current, total) {
+  // 1 … 4 5 [6] 7 8 … 20
+  const pages = new Set([1, total, current - 1, current, current + 1]);
+  if (current <= 3) [2, 3, 4].forEach((p) => pages.add(p));
+  if (current >= total - 2) [total - 1, total - 2, total - 3].forEach((p) => pages.add(p));
+  const sorted = [...pages].filter((p) => p >= 1 && p <= total).sort((a, b) => a - b);
+  const result = [];
+  sorted.forEach((p, i) => {
+    if (i > 0 && p - sorted[i - 1] > 1) result.push('…');
+    result.push(p);
+  });
+  return result;
+}
+
+function renderReportPage() {
+  const tbodyEl = document.getElementById('reportTbody');
+  const pagerEl = document.getElementById('reportPager');
+  if (!tbodyEl || !pagerEl) return;
+  const total = reportPagerRows.length;
+  const pageCount = reportPageCount();
+  reportPage = Math.min(Math.max(1, reportPage), pageCount);
+  const start = (reportPage - 1) * reportPageSize;
+  const pageRows = reportPagerRows.slice(start, start + reportPageSize);
+
+  tbodyEl.innerHTML = pageRows.map((row) => {
+    const tds = reportPagerColumns.map((k) => {
+      const cls = isNumericKey(k) ? 'text-end' : '';
+      return `<td class="${cls}">${cellHtml(k, row[k], row)}</td>`;
+    }).join('');
+    return `<tr>${tds}</tr>`;
+  }).join('');
+
+  const shown = appI18n.t('pager_shown', 'Показано {from}–{to} из {total}')
+    .replace('{from}', String(start + 1))
+    .replace('{to}', String(start + pageRows.length))
+    .replace('{total}', String(total));
+  const sizeOptions = REPORT_PAGE_SIZES
+    .map((size) => `<option value="${size}"${size === reportPageSize ? ' selected' : ''}>${size}</option>`).join('');
+  const pageItems = pageCount > 1 ? reportPagerPages(reportPage, pageCount).map((p) => (p === '…'
+    ? '<li class="page-item disabled"><span class="page-link">…</span></li>'
+    : `<li class="page-item${p === reportPage ? ' active' : ''}"><button type="button" class="page-link" data-report-page="${p}"${p === reportPage ? ' aria-current="page"' : ''}>${p}</button></li>`
+  )).join('') : '';
+  const navHtml = pageCount > 1 ? `
+      <nav aria-label="${escapeHtml(appI18n.t('records_count', 'Записей'))}">
+        <ul class="pagination pagination-sm mb-0 flex-wrap">
+          <li class="page-item${reportPage === 1 ? ' disabled' : ''}">
+            <button type="button" class="page-link" data-report-page="${reportPage - 1}"><i class="bi bi-chevron-left"></i> ${escapeHtml(appI18n.t('pager_prev', 'Назад'))}</button>
+          </li>
+          ${pageItems}
+          <li class="page-item${reportPage === pageCount ? ' disabled' : ''}">
+            <button type="button" class="page-link" data-report-page="${reportPage + 1}">${escapeHtml(appI18n.t('pager_next', 'Вперёд'))} <i class="bi bi-chevron-right"></i></button>
+          </li>
+        </ul>
+      </nav>` : '';
+
+  pagerEl.innerHTML = `
+    <div class="small text-muted">${escapeHtml(shown)}</div>
+    ${navHtml}
+    <label class="d-flex align-items-center gap-2 small text-muted mb-0">
+      ${escapeHtml(appI18n.t('pager_page_size', 'Строк на странице'))}
+      <select class="form-select form-select-sm" id="reportPageSize" style="width:auto">${sizeOptions}</select>
+    </label>`;
+}
+
+document.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-report-page]');
+  if (!button || button.closest('.disabled')) return;
+  const page = parseInt(button.dataset.reportPage, 10);
+  if (!Number.isFinite(page) || page === reportPage) return;
+  reportPage = page;
+  renderReportPage();
+  document.getElementById('reportResult')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+document.addEventListener('change', (event) => {
+  if (event.target.id !== 'reportPageSize') return;
+  const size = parseInt(event.target.value, 10);
+  if (!REPORT_PAGE_SIZES.includes(size)) return;
+  // Остаёмся на той же первой строке, что была видна
+  const firstRow = (reportPage - 1) * reportPageSize;
+  reportPageSize = size;
+  reportPage = Math.floor(firstRow / size) + 1;
+  try { localStorage.setItem(LS_REPORT_PAGE_SIZE, String(size)); } catch {}
+  renderReportPage();
+});
 
 function reportRequestConfig(type) {
   const config = {
@@ -805,6 +904,12 @@ async function loadReport() {
   const btn = document.getElementById('btnLoad');
   const resultEl = document.getElementById('reportResult');
   if (!btn || !resultEl) return;
+  // Автообновление того же отчёта сохраняет страницу; новый отчёт открывается с первой
+  const pagerKey = JSON.stringify([type, dateFrom, dateTo, cashierId, isImportantOnlyEnabled()]);
+  if (pagerKey !== reportPagerKey) {
+    reportPagerKey = pagerKey;
+    reportPage = 1;
+  }
   if (reportAbortController) {
     reportAbortController.abort();
   }
@@ -865,13 +970,8 @@ async function loadReport() {
       return `<th class="text-muted small fw-semibold ${cls}">${colLabels()[k] || k}</th>`;
     }).join('')}</tr>`;
 
-    const tbody = data.map(row => {
-      const tds = keys.map(k => {
-        const cls = isNumericKey(k) ? 'text-end' : '';
-        return `<td class="${cls}">${cellHtml(k, row[k], row)}</td>`;
-      }).join('');
-      return `<tr>${tds}</tr>`;
-    }).join('');
+    reportPagerRows = data;
+    reportPagerColumns = keys;
 
     let totalsHtml = '';
     if (totals && !isImportantOnlyEnabled()) {
@@ -920,10 +1020,12 @@ async function loadReport() {
         <div class="table-responsive">
           <table class="table table-hover align-middle mb-0">
             <thead class="table-light">${thead}</thead>
-            <tbody>${tbody}</tbody>
+            <tbody id="reportTbody"></tbody>
           </table>
         </div>
+        <div class="card-footer bg-white d-flex flex-wrap align-items-center justify-content-between gap-3 py-3" id="reportPager"></div>
       </div>`;
+    renderReportPage();
   } catch (error) {
     if (error?.name === 'AbortError') {
       return;

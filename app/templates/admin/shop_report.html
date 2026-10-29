@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% block title %}Отчёт магазина — RAVIL{% endblock %}
+
+{% block head %}
+<style>
+  .sr-tile { border: 1px solid #e5e7eb; border-radius: 14px; background: #fff; padding: 14px 16px; height: 100%; }
+  .sr-label { font-size: .78rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: .04em; }
+  .sr-value { font-size: 1.55rem; font-weight: 800; margin-top: 4px; line-height: 1.15; }
+  .sr-sub { font-size: .85rem; color: #64748b; }
+  .sr-tile.main { background: linear-gradient(135deg, #1d4ed8, #2563eb); color: #fff; border: 0; }
+  .sr-tile.main .sr-label, .sr-tile.main .sr-sub { color: rgba(255,255,255,.8); }
+  .sr-period .btn { border-radius: 999px; }
+  .sr-days { display: flex; align-items: flex-end; gap: 3px; height: 150px; padding-top: 10px; }
+  .sr-day { flex: 1; min-width: 4px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; }
+  .sr-day i { display: block; width: 100%; max-width: 28px; border-radius: 6px 6px 2px 2px; background: #3b82f6; min-height: 2px; }
+  .sr-day i.zero { background: #e2e8f0; }
+  .sr-day span { font-size: .65rem; color: #94a3b8; margin-top: 4px; white-space: nowrap; }
+  .sr-bar { height: 8px; border-radius: 999px; background: #eef2f7; overflow: hidden; margin-top: 4px; }
+  .sr-bar i { display: block; height: 100%; background: linear-gradient(90deg, #3b82f6, #22c55e); border-radius: inherit; }
+  .sr-table td { vertical-align: middle; }
+  .sr-rank { width: 28px; height: 28px; border-radius: 50%; display: inline-grid; place-items: center; font-weight: 800; font-size: .8rem; background: #eef2f7; }
+  .sr-rank.r1 { background: #fde68a; } .sr-rank.r2 { background: #e2e8f0; } .sr-rank.r3 { background: #fed7aa; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+  <div>
+    <h1><i class="bi bi-graph-up-arrow me-2 text-primary"></i><span data-sr="pageTitle">Отчёт магазина</span></h1>
+    <div class="text-muted" data-sr="pageSubtitle">Заказы из приложения за период. Выручка и товары — по выполненным заказам (выданным и доставленным).</div>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a class="btn btn-sm btn-outline-success" id="srExportOrders"><i class="bi bi-file-earmark-excel me-1"></i><span data-sr="exportOrders">Заказы в Excel</span></a>
+    <a class="btn btn-sm btn-outline-success" id="srExportProducts"><i class="bi bi-file-earmark-excel me-1"></i><span data-sr="exportProducts">Товары в Excel</span></a>
+  </div>
+</div>
+
+<div class="card shadow-sm mb-3"><div class="card-body d-flex flex-wrap gap-2 align-items-end">
+  <div class="sr-period d-flex flex-wrap gap-2" id="srPresets"></div>
+  <div class="d-flex gap-2 align-items-end ms-auto">
+    <div><label class="form-label small mb-1" data-sr="from">С</label><input type="date" class="form-control form-control-sm" id="srFrom"></div>
+    <div><label class="form-label small mb-1" data-sr="to">По</label><input type="date" class="form-control form-control-sm" id="srTo"></div>
+  </div>
+</div></div>
+
+<div class="row g-3 mb-3">
+  <div class="col-sm-6 col-xl-3"><div class="sr-tile main"><div class="sr-label" data-sr="revenue">Выручка</div><div class="sr-value" id="srRevenue">—</div><div class="sr-sub" id="srRevenueSub"></div></div></div>
+  <div class="col-sm-6 col-xl-3"><div class="sr-tile"><div class="sr-label" data-sr="ordersTitle">Заказы</div><div class="sr-value" id="srOrders">—</div><div class="sr-sub" id="srOrdersSub"></div></div></div>
+  <div class="col-sm-6 col-xl-3"><div class="sr-tile"><div class="sr-label" data-sr="average">Средний чек</div><div class="sr-value" id="srAverage">—</div><div class="sr-sub" id="srItems"></div></div></div>
+  <div class="col-sm-6 col-xl-3"><div class="sr-tile"><div class="sr-label" data-sr="bonus">Бонусов начислено</div><div class="sr-value" id="srBonus">—</div><div class="sr-sub" id="srClients"></div></div></div>
+</div>
+
+<div class="card shadow-sm mb-3"><div class="card-body">
+  <h6 class="fw-bold mb-0"><i class="bi bi-bar-chart me-1"></i><span data-sr="byDay">Выручка по дням</span></h6>
+  <div class="sr-days" id="srDays"></div>
+</div></div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-7">
+    <div class="card shadow-sm h-100"><div class="card-body">
+      <h6 class="fw-bold"><i class="bi bi-trophy me-1"></i><span data-sr="topTitle">Популярные товары</span></h6>
+      <div class="table-responsive"><table class="table table-sm sr-table mb-0">
+        <thead><tr><th></th><th data-sr="colProduct">Товар</th><th class="text-end" data-sr="colQty">Продано</th><th class="text-end" data-sr="colSum">Сумма</th></tr></thead>
+        <tbody id="srTop"></tbody>
+      </table></div>
+    </div></div>
+  </div>
+  <div class="col-lg-5 d-grid gap-3">
+    <div class="card shadow-sm"><div class="card-body">
+      <h6 class="fw-bold"><i class="bi bi-tags me-1"></i><span data-sr="catTitle">По категориям</span></h6>
+      <div id="srCats"></div>
+    </div></div>
+    <div class="card shadow-sm"><div class="card-body">
+      <h6 class="fw-bold"><i class="bi bi-truck me-1"></i><span data-sr="howTitle">Получение и оплата</span></h6>
+      <div id="srHow"></div>
+    </div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const SR_TEXTS = {
+    ru: { today: 'Сегодня', week: '7 дней', month: 'Этот месяц', prevMonth: 'Прошлый месяц', year: 'Год',
+          doneOf: 'выполнено {d} из {n}', open: 'в работе', cancelled: 'отменено', items: 'товаров продано', clients: 'покупателей',
+          deliveryFees: 'в т.ч. доставка', empty: 'За этот период выполненных заказов нет', pcs: 'шт.', ordersShort: 'зак.' },
+    en: { pageTitle: 'Shop report', pageSubtitle: 'App orders for the period. Revenue and products — completed orders only (handed over and delivered).',
+          exportOrders: 'Orders to Excel', exportProducts: 'Products to Excel', from: 'From', to: 'To', revenue: 'Revenue', ordersTitle: 'Orders',
+          average: 'Average order', bonus: 'Bonuses credited', byDay: 'Revenue by day', topTitle: 'Popular products', colProduct: 'Product', colQty: 'Sold', colSum: 'Amount',
+          catTitle: 'By category', howTitle: 'Delivery and payment',
+          today: 'Today', week: '7 days', month: 'This month', prevMonth: 'Last month', year: 'Year',
+          doneOf: '{d} of {n} completed', open: 'in progress', cancelled: 'cancelled', items: 'items sold', clients: 'customers',
+          deliveryFees: 'incl. delivery', empty: 'No completed orders in this period', pcs: 'pcs', ordersShort: 'ord.' },
+    tg: { pageTitle: 'Ҳисоботи мағоза', pageSubtitle: 'Фармоишҳо аз барнома барои давра. Даромад ва молҳо — танҳо фармоишҳои иҷрошуда.',
+          exportOrders: 'Фармоишҳо ба Excel', exportProducts: 'Молҳо ба Excel', from: 'Аз', to: 'То', revenue: 'Даромад', ordersTitle: 'Фармоишҳо',
+          average: 'Чеки миёна', bonus: 'Бонус ҳисоб шуд', byDay: 'Даромад аз рӯи рӯзҳо', topTitle: 'Молҳои маъмул', colProduct: 'Мол', colQty: 'Фурӯхта', colSum: 'Маблағ',
+          catTitle: 'Аз рӯи категорияҳо', howTitle: 'Гирифтан ва пардохт',
+          today: 'Имрӯз', week: '7 рӯз', month: 'Ин моҳ', prevMonth: 'Моҳи гузашта', year: 'Сол',
+          doneOf: '{d} аз {n} иҷро шуд', open: 'дар кор', cancelled: 'бекор', items: 'мол фурӯхта шуд', clients: 'харидор',
+          deliveryFees: 'аз ҷумла расондан', empty: 'Дар ин давра фармоиши иҷрошуда нест', pcs: 'дона', ordersShort: 'фарм.' },
+  };
+  document.querySelectorAll('[data-sr]').forEach((el) => { if (!(el.dataset.sr in SR_TEXTS.ru)) SR_TEXTS.ru[el.dataset.sr] = el.textContent.trim(); });
+  const sr = (k) => (SR_TEXTS[window.appI18n?.getCurrentLanguage?.() || 'ru'] || {})[k] || SR_TEXTS.ru[k] || k;
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const money = (v) => (window.appI18n?.formatMoney ? appI18n.formatMoney(v) : v);
+  const today = () => (window.appI18n?.stationDate ? appI18n.stationDate() : new Date().toISOString().slice(0, 10));
+  const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const parse = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+
+  function presets() {
+    const t = parse(today());
+    const minus = (n) => { const d = new Date(t); d.setDate(d.getDate() - n); return iso(d); };
+    return {
+      today: [iso(t), iso(t)],
+      week: [minus(6), iso(t)],
+      month: [iso(new Date(t.getFullYear(), t.getMonth(), 1)), iso(t)],
+      prevMonth: [iso(new Date(t.getFullYear(), t.getMonth() - 1, 1)), iso(new Date(t.getFullYear(), t.getMonth(), 0))],
+      year: [minus(364), iso(t)],
+    };
+  }
+  let preset = 'month';
+  let data = null;
+
+  function renderPresets() {
+    document.getElementById('srPresets').innerHTML = Object.keys(presets()).map((k) =>
+      `<button type="button" class="btn btn-sm ${preset === k ? 'btn-primary' : 'btn-outline-secondary'}" data-preset="${k}">${esc(sr(k))}</button>`).join('');
+  }
+  function setPeriod(from, to) {
+    document.getElementById('srFrom').value = from;
+    document.getElementById('srTo').value = to;
+    const q = `date_from=${from}&date_to=${to}`;
+    document.getElementById('srExportOrders').href = `/api/admin/shop/report/export?kind=orders&${q}`;
+    document.getElementById('srExportProducts').href = `/api/admin/shop/report/export?kind=products&${q}`;
+    load();
+  }
+  async function load() {
+    const from = document.getElementById('srFrom').value, to = document.getElementById('srTo').value;
+    try {
+      const r = await fetch(`/api/admin/shop/report?date_from=${from}&date_to=${to}`, { credentials: 'include' });
+      const res = await r.json();
+      if (!r.ok) throw new Error(res.detail || 'Ошибка');
+      data = res;
+      render();
+    } catch (e) { showToast(e.message, 'danger'); }
+  }
+  function render() {
+    document.querySelectorAll('[data-sr]').forEach((el) => { el.textContent = sr(el.dataset.sr); });
+    renderPresets();
+    if (!data) return;
+    const s = data.summary;
+    document.getElementById('srRevenue').textContent = money(s.revenue);
+    document.getElementById('srRevenueSub').textContent = parseFloat(s.delivery_fees) ? `${sr('deliveryFees')}: ${money(s.delivery_fees)}` : '';
+    document.getElementById('srOrders').textContent = s.orders;
+    document.getElementById('srOrdersSub').textContent = `${sr('doneOf').replace('{d}', s.done).replace('{n}', s.orders)} · ${sr('open')}: ${s.open} · ${sr('cancelled')}: ${s.cancelled}`;
+    document.getElementById('srAverage').textContent = money(s.average);
+    document.getElementById('srItems').textContent = `${s.items_sold} ${sr('items')}`;
+    document.getElementById('srBonus').textContent = parseFloat(s.bonus).toLocaleString('ru-RU', { maximumFractionDigits: 2 });
+    document.getElementById('srClients').textContent = `${s.clients} ${sr('clients')}`;
+
+    const max = Math.max(...data.by_day.map((d) => parseFloat(d.revenue)), 0);
+    const step = Math.ceil(data.by_day.length / 15);
+    document.getElementById('srDays').innerHTML = data.by_day.map((d, i) => {
+      const v = parseFloat(d.revenue);
+      const label = (i % step === 0) ? d.date.slice(8, 10) + '.' + d.date.slice(5, 7) : '';
+      return `<div class="sr-day" title="${esc(d.date)}: ${esc(money(d.revenue))} · ${d.done}/${d.orders} ${esc(sr('ordersShort'))}"><i class="${v ? '' : 'zero'}" style="height:${max ? Math.max(2, v / max * 100) : 2}%"></i><span>${label}</span></div>`;
+    }).join('');
+
+    const empty = `<tr><td colspan="4" class="text-center text-muted py-4">${esc(sr('empty'))}</td></tr>`;
+    document.getElementById('srTop').innerHTML = data.top_products.length ? data.top_products.slice(0, 15).map((p, i) =>
+      `<tr><td><span class="sr-rank r${i + 1}">${i + 1}</span></td><td class="fw-semibold">${esc(p.name)}</td><td class="text-end text-nowrap">${p.quantity} ${esc(sr('pcs'))}</td><td class="text-end text-nowrap fw-semibold">${esc(money(p.revenue))}</td></tr>`).join('') : empty;
+
+    const total = parseFloat(s.revenue) || 1;
+    const barRows = (rows, sub) => rows.map((r) => `
+      <div class="mb-2"><div class="d-flex justify-content-between small"><span class="fw-semibold">${esc(r.label || r.name)}</span><span>${esc(money(r.revenue))} <span class="text-muted">· ${esc(sub(r))}</span></span></div>
+      <div class="sr-bar"><i style="width:${Math.round(parseFloat(r.revenue) / total * 100)}%"></i></div></div>`).join('');
+    document.getElementById('srCats').innerHTML = data.by_category.length ? barRows(data.by_category, (r) => `${r.quantity} ${sr('pcs')}`) : `<div class="text-muted small">${esc(sr('empty'))}</div>`;
+    document.getElementById('srHow').innerHTML = barRows([...data.by_delivery, ...data.by_payment], (r) => `${r.orders} ${sr('ordersShort')}`);
+  }
+  document.getElementById('srPresets').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-preset]');
+    if (!b) return;
+    preset = b.dataset.preset;
+    setPeriod(...presets()[preset]);
+  });
+  ['srFrom', 'srTo'].forEach((id) => document.getElementById(id).addEventListener('change', () => {
+    preset = null;
+    setPeriod(document.getElementById('srFrom').value, document.getElementById('srTo').value);
+  }));
+  window.addEventListener('app:locale-changed', render);
+  window.addEventListener('app:currency-changed', render);
+  setPeriod(...presets().month);
+</script>
+{% endblock %}

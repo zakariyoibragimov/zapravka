@@ -1,4 +1,4 @@
-const CACHE_NAME = 'azs-bonus-mobile-v7';
+const CACHE_NAME = 'azs-bonus-mobile-v40';
 const API_CACHE_NAME = 'azs-bonus-mobile-api-v3';
 const KEEP_CACHES = [CACHE_NAME, API_CACHE_NAME];
 const APP_SHELL = [
@@ -6,6 +6,8 @@ const APP_SHELL = [
   '/manifest.webmanifest',
   '/static/icons/ravil-icon.svg',
   '/static/icons/ravil-icon-192.png',
+  '/static/icons/ravil-icon-512.png',
+  '/static/splash.js?v=7',
 ];
 
 self.addEventListener('install', (event) => {
@@ -22,6 +24,17 @@ self.addEventListener('activate', (event) => {
     ))
   );
   self.clients.claim();
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const target = (event.notification.data && event.notification.data.url) || '/mobile';
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
+      const open = windows.find((client) => client.url.includes('/mobile'));
+      return open ? open.focus() : self.clients.openWindow(target);
+    })
+  );
 });
 
 self.addEventListener('message', (event) => {

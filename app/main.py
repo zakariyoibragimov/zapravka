@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from pathlib import Path
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -16,11 +17,18 @@ from app.api.reports import router as reports_router
 from app.config import settings
 from app.db.session import AsyncSessionLocal
 from app.services.bonus_expiry import expire_bonuses
+from app.services.maintenance import run_maintenance
+from app.services.loyalty import award_birthday_bonuses
+from app.services.fx_rates import FX_REFRESH_INTERVAL, refresh_fx_rates
+from app.api.public import router as public_router
+from app.api.venue import router as venue_router
 from app.views.frontend import router as frontend_router
 from app.api.cashiers import router as cashiers_router
 
 logger = logging.getLogger(__name__)
 _bonus_expiry_worker_task: asyncio.Task | None = None
+_fx_rates_worker_task: asyncio.Task | None = None
+_maintenance_worker_task: asyncio.Task | None = None
 
 
 async def _bonus_expiry_worker() -> None:
@@ -31,26 +39,58 @@ async def _bonus_expiry_worker() -> None:
                 expired_clients = await expire_bonuses(session, commit=True)
                 if expired_clients:
                     logger.info("Auto expiry worker processed %d client(s)", expired_clients)
+            # Бонус в день рождения: проверка раз в час, повторно в тот же день не начисляет
+            async with AsyncSessionLocal() as session:
+                await award_birthday_bonuses(session)
         except Exception:
             logger.exception("Auto expiry worker failed")
         await asyncio.sleep(60 * 60)
 
 
+async def _fx_rates_worker() -> None:
+    """Обновляет курсы сомони/рубля/доллара для сайта (при старте и затем периодически)."""
+    while True:
+        try:
+            async with AsyncSessionLocal() as session:
+                await refresh_fx_rates(session)
+        except Exception:
+            logger.exception("FX rates worker failed")
+        await asyncio.sleep(FX_REFRESH_INTERVAL.total_seconds())
+
+
+async def _maintenance_worker() -> None:
+    """Раз в сутки убирает мусор (см. app/services/maintenance.py). Первый проход — через минуту после старта."""
+    await asyncio.sleep(60)
+    while True:
+        try:
+            async with AsyncSessionLocal() as session:
+                await run_maintenance(session)
+        except Exception:
+            logger.exception("Maintenance worker failed")
+        await asyncio.sleep(24 * 60 * 60)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    global _bonus_expiry_worker_task
+    global _bonus_expiry_worker_task, _fx_rates_worker_task, _maintenance_worker_task
     if settings.APP_ENV.lower() != "test":
         _bonus_expiry_worker_task = asyncio.create_task(_bonus_expiry_worker())
+        _fx_rates_worker_task = asyncio.create_task(_fx_rates_worker())
+        _maintenance_worker_task = asyncio.create_task(_maintenance_worker())
     try:
         yield
     finally:
-        if _bonus_expiry_worker_task is not None:
-            _bonus_expiry_worker_task.cancel()
+        for task in (_bonus_expiry_worker_task, _fx_rates_worker_task, _maintenance_worker_task):
+            if task is None:
+                continue
+            task.cancel()
             try:
-                await _bonus_expiry_worker_task
+                await task
             except asyncio.CancelledError:
                 pass
-            _bonus_expiry_worker_task = None
+        _bonus_expiry_worker_task = None
+        _fx_rates_worker_task = None
+        _maintenance_worker_task = None
 
 
 app = FastAPI(
@@ -61,6 +101,8 @@ app = FastAPI(
 )
 
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
+Path(settings.UPLOAD_DIR).mkdir(parents=True, exist_ok=True)
+app.mount("/uploads", StaticFiles(directory=settings.UPLOAD_DIR), name="uploads")
 
 # API
 app.include_router(cash_router)
@@ -70,12 +112,9 @@ app.include_router(mobile_router)
 app.include_router(admin_session_router)
 app.include_router(admin_router)
 app.include_router(reports_router)
+app.include_router(public_router)
+app.include_router(venue_router)
 
 # Frontend
 app.include_router(frontend_router)
 
-
-@app.get("/")
-async def root():
-    from fastapi.responses import RedirectResponse
-    return RedirectResponse(url="/cashier")

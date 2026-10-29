@@ -44,3 +44,6 @@ GOOGLE_PLAY.md
 SYSTEM_OVERVIEW.md
 reproduce_issue.py
 setup_bonus*.py
+
+# Локально загруженные в админке файлы (в Docker — том uploads_data)
+data

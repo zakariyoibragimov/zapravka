@@ -12,6 +12,7 @@ from sqlalchemy import (
     Enum,
     ForeignKey,
     Integer,
+    LargeBinary,
     Numeric,
     String,
     Text,
@@ -36,6 +37,8 @@ class TransactionType(str, enum.Enum):
 class Location(str, enum.Enum):
     fuel = "fuel"
     base = "base"
+    wash = "wash"
+    promo = "promo"  # бонусы по акциям: «Приведи друга», день рождения
 
 
 class AccrualType(str, enum.Enum):
@@ -66,6 +69,16 @@ class Client(Base):
     total_spent: Mapped[Decimal] = mapped_column(Numeric(14, 2), default=0)
     birth_date: Mapped[Optional[date]] = mapped_column(Date)
     reg_date: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # Клиент очистил историю в приложении: более ранние записи скрываются только у него,
+    # для кассы, админки и бухгалтерии они остаются
+    history_cleared_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    # «Приведи друга»: личный код клиента, кто его пригласил и когда выданы бонусы за приглашение
+    referral_code: Mapped[Optional[str]] = mapped_column(String(12), unique=True, index=True)
+    referred_by_id: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey("clients.id"), index=True)
+    referral_rewarded_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    # День рождения: за какой год уже выдан бонус и когда клиент последний раз менял дату рождения
+    birthday_bonus_year: Mapped[Optional[int]] = mapped_column(Integer)
+    birth_date_changed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
 
     transactions: Mapped[list["Transaction"]] = relationship(back_populates="client")
     bonus_expiries: Mapped[list["BonusExpiry"]] = relationship(back_populates="client")
@@ -84,6 +97,154 @@ class NewsItem(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
     published_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
+
+
+# --------------------------------------------------------------------------- #
+#  Мойка и магазин (лендинг): прайс-лист мойки и акции магазина
+# --------------------------------------------------------------------------- #
+class WashService(Base):
+    __tablename__ = "wash_services"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    description: Mapped[Optional[str]] = mapped_column(String(300))
+    duration_minutes: Mapped[Optional[int]] = mapped_column(Integer)
+    # Цена по классу машины; пусто — услуга для этого класса не оказывается
+    price_sedan: Mapped[Optional[Decimal]] = mapped_column(Numeric(10, 2))
+    price_crossover: Mapped[Optional[Decimal]] = mapped_column(Numeric(10, 2))
+    price_suv: Mapped[Optional[Decimal]] = mapped_column(Numeric(10, 2))
+    sort_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+
+
+class ShopPromo(Base):
+    __tablename__ = "shop_promos"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    title: Mapped[str] = mapped_column(String(120), nullable=False)
+    description: Mapped[Optional[str]] = mapped_column(String(300))
+    price: Mapped[Optional[Decimal]] = mapped_column(Numeric(10, 2))
+    ends_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    sort_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+
+
+class ShopCategory(Base):
+    """Категория каталога магазина (напитки, кофе, снеки, автотовары…). Ведёт администратор."""
+
+    __tablename__ = "shop_categories"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String(80), nullable=False)
+    emoji: Mapped[Optional[str]] = mapped_column(String(8))
+    sort_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+
+
+class ShopProduct(Base):
+    """Товар магазина: цена, фото и отметки «Хит», «Новинка», «Нет в наличии»."""
+
+    __tablename__ = "shop_products"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    category_id: Mapped[Optional[int]] = mapped_column(
+        Integer, ForeignKey("shop_categories.id", ondelete="SET NULL"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    description: Mapped[Optional[str]] = mapped_column(String(300))
+    price: Mapped[Optional[Decimal]] = mapped_column(Numeric(10, 2))
+    # Код или артикул из 1С — по нему импорт из Excel находит товар
+    external_code: Mapped[Optional[str]] = mapped_column(String(60), index=True)
+    # Остаток в штуках из 1С (None — не ведётся); 0 — «Нет в наличии»
+    stock_qty: Mapped[Optional[int]] = mapped_column(Integer)
+    # Старая цена — показывается зачёркнутой красным (скидка)
+    old_price: Mapped[Optional[Decimal]] = mapped_column(Numeric(10, 2))
+    photo: Mapped[Optional[str]] = mapped_column(String(80))
+    is_hit: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    is_new: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    in_stock: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+
+
+class WashBooking(Base):
+    """Заявка клиента на мойку: кассир подтверждает или отвечает, что время занято."""
+
+    __tablename__ = "wash_bookings"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    client_id: Mapped[int] = mapped_column(Integer, ForeignKey("clients.id"), nullable=False, index=True)
+    service_id: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey("wash_services.id", ondelete="SET NULL"))
+    # Название, цена и длительность на момент заявки — прайс может поменяться
+    service_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    price: Mapped[Optional[Decimal]] = mapped_column(Numeric(10, 2))
+    duration_minutes: Mapped[int] = mapped_column(Integer, nullable=False)
+    desired_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+    # pending, confirmed, rejected (время занято), cancelled (клиентом), done
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending", index=True)
+    comment: Mapped[Optional[str]] = mapped_column(String(300))
+    staff_note: Mapped[Optional[str]] = mapped_column(String(300))
+    handled_by: Mapped[Optional[str]] = mapped_column(String(200))
+    # Бонусы, начисленные клиенту, когда кассир отметил мойку выполненной
+    bonus_amount: Mapped[Optional[Decimal]] = mapped_column(Numeric(12, 2))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    client: Mapped["Client"] = relationship()
+
+
+class ShopOrder(Base):
+    """Заказ из корзины магазина: самовывоз или доставка, оплата переводом на карту или при получении."""
+
+    __tablename__ = "shop_orders"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    client_id: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey("clients.id", ondelete="SET NULL"), index=True)
+    # new → confirmed → ready → done; cancelled — отменён клиентом или администратором
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="new", index=True)
+    delivery_method: Mapped[str] = mapped_column(String(20), nullable=False)  # pickup | delivery
+    # transfer — перевод на карту, on_site — оплата при получении (только самовывоз)
+    payment_method: Mapped[str] = mapped_column(String(20), nullable=False)
+    phone: Mapped[str] = mapped_column(String(20), nullable=False)
+    address: Mapped[Optional[str]] = mapped_column(String(300))
+    comment: Mapped[Optional[str]] = mapped_column(String(300))
+    subtotal: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    delivery_fee: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False, default=0)
+    total: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    # Клиент сообщил о переводе (и, по желанию, приложил скриншот); администратор подтверждает оплату
+    payment_reported_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    receipt_image: Mapped[Optional[bytes]] = mapped_column(LargeBinary, deferred=True)
+    has_receipt: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    paid_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    staff_note: Mapped[Optional[str]] = mapped_column(String(300))
+    handled_by: Mapped[Optional[str]] = mapped_column(String(200))
+    bonus_amount: Mapped[Optional[Decimal]] = mapped_column(Numeric(12, 2))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    client: Mapped[Optional["Client"]] = relationship()
+    items: Mapped[list["ShopOrderItem"]] = relationship(
+        back_populates="order", cascade="all, delete-orphan", order_by="ShopOrderItem.id"
+    )
+
+
+class ShopOrderItem(Base):
+    """Строка заказа: название и цена на момент заказа — каталог может поменяться."""
+
+    __tablename__ = "shop_order_items"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    order_id: Mapped[int] = mapped_column(Integer, ForeignKey("shop_orders.id", ondelete="CASCADE"), nullable=False, index=True)
+    product_id: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey("shop_products.id", ondelete="SET NULL"))
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    price: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
+    quantity: Mapped[int] = mapped_column(Integer, nullable=False)
+
+    order: Mapped["ShopOrder"] = relationship(back_populates="items")
 
 
 # --------------------------------------------------------------------------- #

@@ -318,7 +318,7 @@ _ACTION_LOG_ENTITY_LABELS = {
     "campaign": "Акция",
     "cashier": "Кассир",
 }
-_ACTION_LOG_LOCATION_LABELS = {"base": "Магазин", "fuel": "Топливо"}
+_ACTION_LOG_LOCATION_LABELS = {"base": "Магазин", "fuel": "Топливо", "wash": "Мойка", "promo": "Акция"}
 _ACTION_LOG_TYPE_LABELS = {"percent": "Процент", "fixed": "Фиксированное значение"}
 _ACTION_LOG_DETAIL_LABELS = {
     "title": "Заголовок",
@@ -1306,7 +1306,7 @@ async def report_bonus_movement(
         stmt = stmt.where(Transaction.type == normalized_movement_type)
     result = await db.execute(stmt)
     type_labels = {"accrual": "Начисление", "redemption": "Списание", "expire": "Сгорание"}
-    loc_labels = {"fuel": "АЗС", "base": "Магазин"}
+    loc_labels = {"fuel": "АЗС", "base": "Магазин", "wash": "Мойка", "promo": "Акция"}
     items: list[dict[str, Any]] = []
 
     # 1) Транзакции бонусов (зарегистрированные клиенты)

@@ -1,0 +1,458 @@
+{% extends "base.html" %}
+{% block title %}Магазин — RAVIL{% endblock %}
+
+{% block head %}
+<style>
+  .shop-card-on { border-left: 5px solid #94a3b8; transition: border-color .3s ease; }
+  .shop-card-on.on { border-left-color: #16a34a; }
+  .shop-switch .form-check-input { width: 3.2em; height: 1.7em; cursor: pointer; }
+  .shop-switch .form-check-input:checked { background-color: #16a34a; border-color: #16a34a; }
+  .cat-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 8px 6px 12px; border-radius: 999px; border: 1px solid #e5e7eb; background: #fff; font-weight: 600; }
+  .cat-chip.inactive { opacity: .5; }
+  .cat-chip .btn { padding: 0 6px; line-height: 1.4; }
+  .prod-thumb { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; background: #f1f5f9; display: grid; place-items: center; font-size: 24px; }
+  .prod-table td { vertical-align: middle; }
+  .prod-inactive { opacity: .5; }
+  .prod-flag { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; font-size: .74rem; font-weight: 700; padding: .3em .65em; border-radius: 999px; line-height: 1.2; }
+  .prod-flags { display: flex; flex-wrap: wrap; gap: 4px; }
+  .prod-table th { font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: #64748b; white-space: nowrap; }
+  .prod-table td { padding-top: .7rem; padding-bottom: .7rem; }
+  .prod-name { font-weight: 700; font-size: .98rem; line-height: 1.3; }
+  .prod-desc { font-size: .82rem; color: #64748b; line-height: 1.35; max-width: 560px; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+  .prod-meta { font-size: .78rem; color: #94a3b8; margin-top: 2px; }
+  .prod-cat { display: inline-block; white-space: nowrap; font-size: .8rem; font-weight: 600; padding: .25em .7em; border-radius: 999px; background: #f1f5f9; color: #334155; }
+  .prod-cat.none { background: transparent; color: #94a3b8; font-weight: 500; padding-left: 0; }
+  .prod-price { white-space: nowrap; font-weight: 800; font-size: 1rem; }
+  .prod-table .old-price { font-size: .8rem; }
+  .prod-actions { display: inline-flex; gap: 6px; }
+  .prod-actions .btn { width: 34px; height: 34px; padding: 0; display: inline-grid; place-items: center; border-radius: 10px; }
+  img.prod-thumb { border: 1px solid #e5e7eb; }
+  .old-price { color: #dc2626; text-decoration: line-through; text-decoration-thickness: 2px; font-weight: 600; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+  <div>
+    <h1><i class="bi bi-shop me-2 text-primary"></i><span data-sp="pageTitle">Магазин</span></h1>
+    <div class="text-muted" data-sp="pageSubtitle">Каталог товаров для сайта и мобильного приложения. Изменения видны клиентам сразу.</div>
+  </div>
+  <a href="/#shop" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary"><i class="bi bi-box-arrow-up-right me-1"></i><span data-sp="openSite">Посмотреть на сайте</span></a>
+</div>
+
+<div class="card shadow-sm mb-3 shop-card-on" id="shopEnabledCard">
+  <div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-3">
+    <div style="flex: 1 1 320px">
+      <h6 class="fw-bold mb-1"><i class="bi bi-eye me-1"></i><span data-sp="enabledTitle">Показывать магазин клиентам</span></h6>
+      <div class="text-muted small" data-sp="enabledHint">Пока выключено, каталога нет ни на сайте, ни в приложении — можно спокойно наполнить его товарами и фото.</div>
+    </div>
+    <div class="form-check form-switch shop-switch d-flex align-items-center gap-2 m-0 ps-0">
+      <input class="form-check-input m-0" type="checkbox" role="switch" id="shopEnabled">
+      <label class="form-check-label fw-semibold" for="shopEnabled" id="shopEnabledState"></label>
+    </div>
+  </div>
+</div>
+
+<div class="card shadow-sm mb-3">
+  <div class="card-body">
+    <h6 class="fw-bold mb-2"><i class="bi bi-tags me-1"></i><span data-sp="catsTitle">Категории</span></h6>
+    <div class="d-flex flex-wrap gap-2 mb-3" id="shopCats"></div>
+    <form class="row g-2 align-items-end" id="catForm">
+      <div class="col-3 col-md-1"><input class="form-control" id="catEmoji" maxlength="8" placeholder="🥤" aria-label="Эмодзи"></div>
+      <div class="col-9 col-md-5"><input class="form-control" id="catName" maxlength="80" required placeholder="Название категории"></div>
+      <div class="col-6 col-md-2"><input class="form-control" id="catOrder" type="number" value="0" aria-label="Порядок"></div>
+      <div class="col-6 col-md-auto d-grid">
+        <button class="btn btn-outline-primary" type="submit" id="catSubmit"><i class="bi bi-plus-lg me-1"></i><span data-sp="catAdd">Добавить</span></button>
+      </div>
+      <div class="col-12 col-md-auto"><button class="btn btn-link btn-sm" type="button" id="catCancel" hidden data-sp="cancel">Отмена</button></div>
+    </form>
+  </div>
+</div>
+
+<div class="card shadow-sm">
+  <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
+    <div>
+      <h6 class="fw-bold mb-0"><i class="bi bi-box-seam me-1"></i><span data-sp="prodTitle">Товары</span></h6>
+      <div class="text-muted small" id="bonusNote"></div>
+    </div>
+    <div class="d-flex gap-2">
+      <select class="form-select form-select-sm" id="prodFilter" style="width:auto"></select>
+      <button class="btn btn-sm btn-outline-success text-nowrap" type="button" onclick="openImport()"><i class="bi bi-file-earmark-arrow-up me-1"></i><span data-sp="importBtn">Импорт из 1С</span></button>
+      <button class="btn btn-sm btn-primary" type="button" onclick="openProduct()"><i class="bi bi-plus-lg me-1"></i><span data-sp="prodAdd">Добавить товар</span></button>
+    </div>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 prod-table">
+      <thead class="table-light"><tr>
+        <th style="width:68px"></th><th data-sp="colName">Товар</th><th style="width:150px" data-sp="colCat">Категория</th>
+        <th class="text-end" style="width:120px" data-sp="colPrice">Цена</th><th style="width:170px" data-sp="colFlags">Отметки</th><th class="text-end" style="width:130px"></th>
+      </tr></thead>
+      <tbody id="shopProducts"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="modal fade" id="prodModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog"><form class="modal-content" id="prodForm">
+    <div class="modal-header"><h5 class="modal-title" data-sp="prodFormTitle">Товар</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body d-grid gap-3">
+      <div><label class="form-label small fw-semibold" data-sp="fName">Название</label><input class="form-control" name="name" maxlength="120" required></div>
+      <div><label class="form-label small fw-semibold" data-sp="fDesc">Описание (необязательно)</label><input class="form-control" name="description" maxlength="300"></div>
+      <div class="row g-2">
+        <div class="col-8"><label class="form-label small fw-semibold" data-sp="fCat">Категория</label><select class="form-select" name="category_id"></select></div>
+        <div class="col-4"><label class="form-label small fw-semibold" data-sp="fOrder">Порядок</label><input class="form-control" name="sort_order" type="number" value="0"></div>
+      </div>
+      <div class="row g-2">
+        <div class="col-6"><label class="form-label small fw-semibold" data-sp="fPrice">Цена</label><input class="form-control" name="price" type="number" min="0" step="0.01"></div>
+        <div class="col-6"><label class="form-label small fw-semibold"><span data-sp="fOldPrice">Старая цена</span> <s class="old-price">123</s></label><input class="form-control" name="old_price" type="number" min="0" step="0.01"></div>
+        <div class="col-6"><label class="form-label small fw-semibold" data-sp="fCode">Код 1С / артикул</label><input class="form-control" name="external_code" maxlength="60"></div>
+        <div class="col-6"><label class="form-label small fw-semibold" data-sp="fQty">Остаток, шт.</label><input class="form-control" name="stock_qty" type="number" min="0" step="1"></div>
+        <div class="col-12 form-text mt-0" data-sp="fOldPriceHint">Необязательно. Если указать — клиенты увидят её зачёркнутой красным и размер скидки. Должна быть больше цены.</div>
+      </div>
+      <div class="d-flex flex-wrap gap-3">
+        <div class="form-check"><input class="form-check-input" type="checkbox" name="is_hit" id="fHit"><label class="form-check-label" for="fHit">🔥 <span data-sp="fHit">Хит</span></label></div>
+        <div class="form-check"><input class="form-check-input" type="checkbox" name="is_new" id="fNew"><label class="form-check-label" for="fNew">✨ <span data-sp="fNew">Новинка</span></label></div>
+        <div class="form-check"><input class="form-check-input" type="checkbox" name="in_stock" id="fStock" checked><label class="form-check-label" for="fStock" data-sp="fStock">В наличии</label></div>
+        <div class="form-check"><input class="form-check-input" type="checkbox" name="is_active" id="fActive" checked><label class="form-check-label" for="fActive" data-sp="fActive">Показывать клиентам</label></div>
+      </div>
+      <div id="photoBlock">
+        <label class="form-label small fw-semibold" data-sp="fPhoto">Фото</label>
+        <div class="d-flex align-items-center gap-3">
+          <div id="photoPreview" class="prod-thumb" style="width:72px;height:72px">📦</div>
+          <input class="form-control form-control-sm" type="file" accept="image/jpeg,image/png,image/webp" id="photoInput">
+          <button type="button" class="btn btn-sm btn-outline-danger" id="photoRemove" hidden><i class="bi bi-trash"></i></button>
+        </div>
+        <div class="form-text" data-sp="fPhotoHint">JPG, PNG или WebP до 8 МБ. Квадратное фото смотрится лучше всего.</div>
+      </div>
+    </div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" data-sp="cancel">Отмена</button><button type="submit" class="btn btn-primary" data-sp="save">Сохранить</button></div>
+  </form></div>
+</div>
+
+<div class="modal fade" id="importModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title"><i class="bi bi-file-earmark-arrow-up me-1 text-success"></i><span data-sp="importTitle">Импорт товаров из 1С</span></h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body d-grid gap-3">
+      <div class="alert alert-light border small mb-0">
+        <b data-sp="importHowTitle">Как выгрузить из 1С:</b>
+        <ol class="mb-0 ps-3 mt-1">
+          <li data-sp="importHow1">Откройте список номенклатуры, прайс-лист или отчёт по остаткам.</li>
+          <li data-sp="importHow2">Нажмите «Ещё» (или «Файл») → «Сохранить как» → «Лист Excel 2007 (.xlsx)».</li>
+          <li data-sp="importHow3">Загрузите файл сюда. Нужны столбцы «Наименование» и «Цена»; «Код»/«Артикул», «Остаток», «Группа» — по желанию.</li>
+        </ol>
+      </div>
+      <input class="form-control" type="file" id="importFile" accept=".xlsx,.csv">
+      <div class="d-flex flex-wrap gap-3 small">
+        <div class="form-check"><input class="form-check-input" type="checkbox" id="impPrices" checked><label class="form-check-label" for="impPrices" data-sp="impPrices">Обновлять цены</label></div>
+        <div class="form-check"><input class="form-check-input" type="checkbox" id="impStock" checked><label class="form-check-label" for="impStock" data-sp="impStock">Обновлять остатки (0 — «Нет в наличии»)</label></div>
+        <div class="form-check"><input class="form-check-input" type="checkbox" id="impCreate" checked><label class="form-check-label" for="impCreate" data-sp="impCreate">Добавлять новые товары</label></div>
+        <div class="form-check"><input class="form-check-input" type="checkbox" id="impHidden" checked><label class="form-check-label" for="impHidden" data-sp="impHidden">Новые — скрытыми (проверить и добавить фото)</label></div>
+        <div class="form-check"><input class="form-check-input" type="checkbox" id="impCats" checked><label class="form-check-label" for="impCats" data-sp="impCats">Создавать категории из групп 1С</label></div>
+      </div>
+      <div id="importResult"></div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" data-sp="cancel">Отмена</button>
+      <button type="button" class="btn btn-outline-primary" id="importCheck" disabled><i class="bi bi-search me-1"></i><span data-sp="importCheck">Проверить файл</span></button>
+      <button type="button" class="btn btn-success" id="importApply" hidden><i class="bi bi-check2-all me-1"></i><span data-sp="importApply">Загрузить</span></button>
+    </div>
+  </div></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const SP_TEXTS = {
+    ru: {},
+    en: {
+      pageTitle: 'Shop', pageSubtitle: 'Product catalog for the website and the mobile app. Changes are visible to clients right away.', openSite: 'View on website',
+      enabledTitle: 'Show the shop to clients', enabledHint: 'While off, the catalog is hidden on the website and in the app — fill it with products and photos first.',
+      catsTitle: 'Categories', catAdd: 'Add', cancel: 'Cancel', prodTitle: 'Products', prodAdd: 'Add product', colName: 'Product', colCat: 'Category', colPrice: 'Price', colFlags: 'Labels',
+      prodFormTitle: 'Product', fName: 'Name', fDesc: 'Description (optional)', fCat: 'Category', fPrice: 'Price', fOldPrice: 'Old price', fOldPriceHint: 'Optional. Clients see it crossed out in red with the discount size. Must be higher than the price.', fOrder: 'Order', fHit: 'Hit', fNew: 'New', fStock: 'In stock', fActive: 'Show to clients',
+      fPhoto: 'Photo', fPhotoHint: 'JPG, PNG or WebP up to 8 MB. Square photos look best.', save: 'Save',
+      on: 'On', off: 'Off', saved: 'Saved', deleted: 'Deleted', noCat: 'No category', all: 'All categories', empty: 'No products yet', confirmDelete: 'Delete?',
+      outOfStock: 'Out of stock', hidden: 'Hidden', bonusNote: 'Shop purchases earn {p}% in bonuses (rules → Shop)', catSave: 'Save',
+    },
+    tg: {
+      pageTitle: 'Мағоза', pageSubtitle: 'Каталоги молҳо барои сайт ва барномаи мобилӣ. Тағйирот фавран ба мизоҷон намоён аст.', openSite: 'Дидан дар сайт',
+      enabledTitle: 'Мағозаро ба мизоҷон нишон додан', enabledHint: 'То хомӯш аст, каталог на дар сайт ва на дар барнома нест — аввал молҳо ва аксҳоро илова кунед.',
+      catsTitle: 'Категорияҳо', catAdd: 'Илова', cancel: 'Бекор', prodTitle: 'Молҳо', prodAdd: 'Илова кардани мол', colName: 'Мол', colCat: 'Категория', colPrice: 'Нарх', colFlags: 'Нишонаҳо',
+      prodFormTitle: 'Мол', fName: 'Ном', fDesc: 'Тавсиф (ихтиёрӣ)', fCat: 'Категория', fPrice: 'Нарх', fOldPrice: 'Нархи пешина', fOldPriceHint: 'Ихтиёрӣ. Мизоҷон онро бо хати сурх ва андозаи тахфифро мебинанд. Бояд аз нарх зиёд бошад.', fOrder: 'Тартиб', fHit: 'Хит', fNew: 'Нав', fStock: 'Дар анбор ҳаст', fActive: 'Ба мизоҷон нишон додан',
+      fPhoto: 'Акс', fPhotoHint: 'JPG, PNG ё WebP то 8 МБ. Акси чоркунҷа беҳтар менамояд.', save: 'Сабт',
+      on: 'Фаъол', off: 'Хомӯш', saved: 'Сабт шуд', deleted: 'Нест шуд', noCat: 'Бе категория', all: 'Ҳама категорияҳо', empty: 'Ҳоло мол нест', confirmDelete: 'Нест кунем?',
+      outOfStock: 'Нест', hidden: 'Пинҳон', bonusNote: 'Барои харид дар мағоза {p}% бо бонус бармегардад', catSave: 'Сабт',
+    },
+  };
+  Object.assign(SP_TEXTS.ru, { on: 'Включено', off: 'Выключено', saved: 'Сохранено', deleted: 'Удалено', noCat: 'Без категории', all: 'Все категории',
+    empty: 'Товаров пока нет — нажмите «Добавить товар»', confirmDelete: 'Удалить?', outOfStock: 'Нет в наличии', hidden: 'Скрыт',
+    bonusNote: 'За покупки в магазине начисляется {p}% бонусами (раздел «Правила»)', catSave: 'Сохранить',
+    importDone: 'Товары загружены', impNew: 'Новые', impUpd: 'Изменятся', impSame: 'Без изменений', impSkip: 'Пропущены', impLine: 'строка',
+    impColumns: 'Найдены столбцы', impCatsNew: 'Новые категории', impNothing: 'Всё уже совпадает с 1С — менять нечего', enabledHintOn: 'Каталог виден клиентам на сайте и в приложении. Выключите, если нужно временно скрыть магазин.' });
+  Object.assign(SP_TEXTS.en, { importBtn: 'Import from 1C', importTitle: 'Import products from 1C', importHowTitle: 'How to export from 1C:',
+    importHow1: 'Open the item list, price list or stock report.', importHow2: 'Click “More” (or “File”) → “Save as” → “Excel 2007 sheet (.xlsx)”.',
+    importHow3: 'Upload the file here. Required columns: “Name” and “Price”; “Code”/“SKU”, “Stock”, “Group” are optional.',
+    impPrices: 'Update prices', impStock: 'Update stock (0 — out of stock)', impCreate: 'Add new products', impHidden: 'New ones hidden (to check and add photos)',
+    impCats: 'Create categories from 1C groups', importCheck: 'Check file', importApply: 'Import', fCode: '1C code / SKU', fQty: 'Stock, pcs',
+    importDone: 'Products imported', impNew: 'New', impUpd: 'Will change', impSame: 'Unchanged', impSkip: 'Skipped', impLine: 'row',
+    impColumns: 'Columns found', impCatsNew: 'New categories', impNothing: 'Everything already matches 1C — nothing to change', enabledHintOn: 'The catalog is visible to clients on the website and in the app. Turn off to hide the shop temporarily.' });
+  Object.assign(SP_TEXTS.tg, { importBtn: 'Импорт аз 1С', importTitle: 'Импорти молҳо аз 1С', importCheck: 'Санҷиши файл', importApply: 'Боркунӣ',
+    fCode: 'Рамзи 1С / артикул', fQty: 'Бақия, дона', importDone: 'Молҳо бор шуданд', impNew: 'Нав', impUpd: 'Тағйир меёбад', impSame: 'Бе тағйир',
+    impSkip: 'Гузаронида шуд', impLine: 'сатр', impColumns: 'Сутунҳо ёфт шуданд', impCatsNew: 'Категорияҳои нав', impNothing: 'Ҳама бо 1С мувофиқ аст', enabledHintOn: 'Каталог ба мизоҷон дар сайт ва барнома намоён аст.' });
+  document.querySelectorAll('[data-sp]').forEach((el) => { if (!(el.dataset.sp in SP_TEXTS.ru)) SP_TEXTS.ru[el.dataset.sp] = el.textContent.trim(); });
+  const sp = (key) => (SP_TEXTS[window.appI18n?.getCurrentLanguage?.() || 'ru'] || {})[key] || SP_TEXTS.ru[key] || key;
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+  let shop = { enabled: false, categories: [], products: [] };
+  let editingCat = null;
+  let editingProduct = null;
+  const modal = () => bootstrap.Modal.getOrCreateInstance(document.getElementById('prodModal'));
+
+  async function api(method, url, body, isForm = false) {
+    const r = await fetch(url, { method, credentials: 'include', headers: body && !isForm ? { 'Content-Type': 'application/json' } : {},
+      body: body ? (isForm ? body : JSON.stringify(body)) : undefined });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(Array.isArray(data.detail) ? data.detail.map((d) => d.msg).join('; ') : (data.detail || 'Ошибка'));
+    return data;
+  }
+  async function load() {
+    try { shop = await api('GET', '/api/admin/shop'); render(); } catch (e) { showToast(e.message, 'danger'); }
+  }
+  const money = (v) => (window.appI18n?.formatMoney ? appI18n.formatMoney(v) : v);
+  const catName = (id) => { const c = shop.categories.find((x) => x.id === id); return c ? `${c.emoji ? c.emoji + ' ' : ''}${c.name}` : sp('noCat'); };
+
+  function render() {
+    document.querySelectorAll('[data-sp]').forEach((el) => { el.textContent = sp(el.dataset.sp); });
+    document.getElementById('shopEnabled').checked = shop.enabled;
+    document.querySelector('[data-sp="enabledHint"]').textContent = sp(shop.enabled ? 'enabledHintOn' : 'enabledHint');
+    document.getElementById('shopEnabledState').textContent = sp(shop.enabled ? 'on' : 'off');
+    document.getElementById('shopEnabledCard').classList.toggle('on', shop.enabled);
+    document.getElementById('bonusNote').textContent = shop.bonus_percent ? sp('bonusNote').replace('{p}', shop.bonus_percent) : '';
+
+    document.getElementById('shopCats').innerHTML = shop.categories.map((c) => `
+      <span class="cat-chip${c.is_active ? '' : ' inactive'}">${esc(c.emoji || '')} ${esc(c.name)}
+        <button class="btn btn-sm btn-link" onclick="editCat(${c.id})" title="✎"><i class="bi bi-pencil"></i></button>
+        <button class="btn btn-sm btn-link text-secondary" onclick="toggleCat(${c.id})" title="👁"><i class="bi ${c.is_active ? 'bi-eye' : 'bi-eye-slash'}"></i></button>
+        <button class="btn btn-sm btn-link text-danger" onclick="deleteCat(${c.id})" title="✕"><i class="bi bi-x-lg"></i></button>
+      </span>`).join('') || `<span class="text-muted small">—</span>`;
+
+    const filter = document.getElementById('prodFilter');
+    const current = filter.value;
+    filter.innerHTML = `<option value="">${esc(sp('all'))}</option>` + shop.categories.map((c) => `<option value="${c.id}">${esc(catName(c.id))}</option>`).join('') + `<option value="none">${esc(sp('noCat'))}</option>`;
+    filter.value = current;
+    const list = shop.products.filter((p) => !current || (current === 'none' ? !p.category_id : String(p.category_id) === current));
+    document.getElementById('shopProducts').innerHTML = list.length ? list.map((p) => `
+      <tr class="${p.is_active ? '' : 'prod-inactive'}">
+        <td>${p.photo_url ? `<img class="prod-thumb" src="${esc(p.photo_url)}" alt="">` : `<div class="prod-thumb">${esc((shop.categories.find((c) => c.id === p.category_id) || {}).emoji || '📦')}</div>`}</td>
+        <td><div class="prod-name">${esc(p.name)}</div>${p.description ? `<div class="prod-desc" title="${esc(p.description)}">${esc(p.description)}</div>` : ''}
+          ${p.external_code || p.stock_qty != null ? `<div class="prod-meta">${p.external_code ? `<i class="bi bi-upc"></i> ${esc(p.external_code)}` : ''}${p.stock_qty != null ? ` · ${esc(sp('fQty'))}: <b>${p.stock_qty}</b>` : ''}</div>` : ''}</td>
+        <td><span class="prod-cat${p.category_id ? '' : ' none'}">${esc(catName(p.category_id))}</span></td>
+        <td class="text-end">${p.old_price ? `<div class="old-price">${esc(money(p.old_price))}</div>` : ''}<div class="prod-price">${p.price ? esc(money(p.price)) : '—'}</div></td>
+        <td><div class="prod-flags">${[
+          p.is_hit ? '<span class="prod-flag text-bg-danger">🔥 ' + esc(sp('fHit')) + '</span>' : '',
+          p.is_new ? '<span class="prod-flag text-bg-success">✨ ' + esc(sp('fNew')) + '</span>' : '',
+          !p.in_stock ? '<span class="prod-flag text-bg-secondary">' + esc(sp('outOfStock')) + '</span>' : '',
+          !p.is_active ? '<span class="prod-flag text-bg-light border">' + esc(sp('hidden')) + '</span>' : '',
+        ].join('')}</div></td>
+        <td class="text-end text-nowrap"><div class="prod-actions">
+          <button class="btn btn-sm btn-outline-secondary" onclick="toggleStock(${p.id})" title="${esc(sp('fStock'))}"><i class="bi ${p.in_stock ? 'bi-box-seam' : 'bi-box'}"></i></button>
+          <button class="btn btn-sm btn-outline-primary" onclick="openProduct(${p.id})"><i class="bi bi-pencil"></i></button>
+          <button class="btn btn-sm btn-outline-danger" onclick="deleteProduct(${p.id})"><i class="bi bi-trash"></i></button>
+        </div></td>
+      </tr>`).join('') : `<tr><td colspan="6" class="text-center text-muted py-4">${esc(sp('empty'))}</td></tr>`;
+  }
+
+  // ---- Включение раздела ----
+  document.getElementById('shopEnabled').addEventListener('change', async (e) => {
+    try { shop.enabled = (await api('PUT', '/api/admin/shop/enabled', { enabled: e.target.checked })).enabled; showToast(sp('saved'), 'success'); }
+    catch (err) { showToast(err.message, 'danger'); }
+    render();
+  });
+
+  // ---- Категории ----
+  function catBody(c, override = {}) { return { name: c.name, emoji: c.emoji, sort_order: c.sort_order, is_active: c.is_active, ...override }; }
+  function editCat(id) {
+    const c = shop.categories.find((x) => x.id === id);
+    editingCat = id;
+    document.getElementById('catEmoji').value = c.emoji || '';
+    document.getElementById('catName').value = c.name;
+    document.getElementById('catOrder').value = c.sort_order;
+    document.querySelector('#catSubmit span').textContent = sp('catSave');
+    document.getElementById('catCancel').hidden = false;
+    document.getElementById('catName').focus();
+  }
+  function resetCatForm() {
+    editingCat = null;
+    document.getElementById('catForm').reset();
+    document.getElementById('catOrder').value = 0;
+    document.querySelector('#catSubmit span').textContent = sp('catAdd');
+    document.getElementById('catCancel').hidden = true;
+  }
+  document.getElementById('catCancel').addEventListener('click', resetCatForm);
+  document.getElementById('catForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const body = { name: document.getElementById('catName').value.trim(), emoji: document.getElementById('catEmoji').value.trim() || null,
+      sort_order: parseInt(document.getElementById('catOrder').value, 10) || 0, is_active: true };
+    try {
+      if (editingCat) {
+        const c = shop.categories.find((x) => x.id === editingCat);
+        await api('PUT', `/api/admin/shop/categories/${editingCat}`, { ...body, is_active: c.is_active });
+      } else {
+        await api('POST', '/api/admin/shop/categories', body);
+      }
+      resetCatForm();
+      showToast(sp('saved'), 'success');
+      load();
+    } catch (err) { showToast(err.message, 'danger'); }
+  });
+  async function toggleCat(id) {
+    const c = shop.categories.find((x) => x.id === id);
+    try { await api('PUT', `/api/admin/shop/categories/${id}`, catBody(c, { is_active: !c.is_active })); load(); } catch (err) { showToast(err.message, 'danger'); }
+  }
+  async function deleteCat(id) {
+    if (!confirm(sp('confirmDelete'))) return;
+    try { await api('DELETE', `/api/admin/shop/categories/${id}`); showToast(sp('deleted'), 'success'); load(); } catch (err) { showToast(err.message, 'danger'); }
+  }
+
+  // ---- Товары ----
+  function productBody(p, override = {}) {
+    return { category_id: p.category_id, name: p.name, description: p.description, price: p.price, old_price: p.old_price, external_code: p.external_code, stock_qty: p.stock_qty, is_hit: p.is_hit, is_new: p.is_new,
+      in_stock: p.in_stock, is_active: p.is_active, sort_order: p.sort_order, ...override };
+  }
+  function setPreview(url, fallback) {
+    const box = document.getElementById('photoPreview');
+    box.innerHTML = url ? `<img src="${esc(url)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:10px">` : esc(fallback || '📦');
+    document.getElementById('photoRemove').hidden = !url || !editingProduct;
+  }
+  function openProduct(id = null) {
+    editingProduct = id;
+    const p = id ? shop.products.find((x) => x.id === id) : null;
+    const form = document.getElementById('prodForm');
+    form.reset();
+    const select = form.elements.category_id;
+    select.innerHTML = `<option value="">${esc(sp('noCat'))}</option>` + shop.categories.map((c) => `<option value="${c.id}">${esc(catName(c.id))}</option>`).join('');
+    const filter = document.getElementById('prodFilter').value;
+    select.value = p ? (p.category_id ?? '') : (filter && filter !== 'none' ? filter : '');
+    form.elements.name.value = p?.name || '';
+    form.elements.description.value = p?.description || '';
+    form.elements.price.value = p?.price ? parseFloat(p.price) : '';
+    form.elements.old_price.value = p?.old_price ? parseFloat(p.old_price) : '';
+    form.elements.external_code.value = p?.external_code || '';
+    form.elements.stock_qty.value = p?.stock_qty ?? '';
+    form.elements.sort_order.value = p?.sort_order ?? 0;
+    form.elements.is_hit.checked = !!p?.is_hit;
+    form.elements.is_new.checked = !!p?.is_new;
+    form.elements.in_stock.checked = p ? p.in_stock : true;
+    form.elements.is_active.checked = p ? p.is_active : true;
+    setPreview(p?.photo_url, (shop.categories.find((c) => c.id === p?.category_id) || {}).emoji);
+    modal().show();
+  }
+  document.getElementById('prodForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target.elements;
+    const body = { category_id: f.category_id.value ? Number(f.category_id.value) : null, name: f.name.value.trim(),
+      description: f.description.value.trim() || null, price: f.price.value === '' ? null : f.price.value,
+      old_price: f.old_price.value === '' ? null : f.old_price.value,
+      external_code: f.external_code.value.trim() || null,
+      stock_qty: f.stock_qty.value === '' ? null : Number(f.stock_qty.value),
+      is_hit: f.is_hit.checked, is_new: f.is_new.checked, in_stock: f.in_stock.checked, is_active: f.is_active.checked,
+      sort_order: parseInt(f.sort_order.value, 10) || 0 };
+    try {
+      const saved = editingProduct
+        ? await api('PUT', `/api/admin/shop/products/${editingProduct}`, body)
+        : await api('POST', '/api/admin/shop/products', body);
+      // Фото выбрано — загружаем после сохранения товара
+      const file = document.getElementById('photoInput').files[0];
+      if (file) {
+        const form = new FormData();
+        form.append('file', file);
+        await api('POST', `/api/admin/shop/products/${saved.id}/photo`, form, true);
+      }
+      modal().hide();
+      showToast(sp('saved'), 'success');
+      load();
+    } catch (err) { showToast(err.message, 'danger'); }
+  });
+  document.getElementById('photoInput').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (file) setPreview(URL.createObjectURL(file));
+  });
+  document.getElementById('photoRemove').addEventListener('click', async () => {
+    try { await api('DELETE', `/api/admin/shop/products/${editingProduct}/photo`); setPreview(null); load(); } catch (err) { showToast(err.message, 'danger'); }
+  });
+  async function toggleStock(id) {
+    const p = shop.products.find((x) => x.id === id);
+    try { await api('PUT', `/api/admin/shop/products/${id}`, productBody(p, { in_stock: !p.in_stock })); load(); } catch (err) { showToast(err.message, 'danger'); }
+  }
+  async function deleteProduct(id) {
+    if (!confirm(sp('confirmDelete'))) return;
+    try { await api('DELETE', `/api/admin/shop/products/${id}`); showToast(sp('deleted'), 'success'); load(); } catch (err) { showToast(err.message, 'danger'); }
+  }
+  // ---- Импорт из 1С ----
+  const importModal = () => bootstrap.Modal.getOrCreateInstance(document.getElementById('importModal'));
+  function openImport() {
+    document.getElementById('importFile').value = '';
+    document.getElementById('importResult').innerHTML = '';
+    document.getElementById('importCheck').disabled = true;
+    document.getElementById('importApply').hidden = true;
+    importModal().show();
+  }
+  async function runImport(apply) {
+    const file = document.getElementById('importFile').files[0];
+    if (!file) return;
+    const flag = (id) => document.getElementById(id).checked;
+    const q = new URLSearchParams({ apply, update_prices: flag('impPrices'), update_stock: flag('impStock'), create_new: flag('impCreate'),
+      new_hidden: flag('impHidden'), create_categories: flag('impCats') });
+    const form = new FormData();
+    form.append('file', file);
+    const btn = document.getElementById(apply ? 'importApply' : 'importCheck');
+    btn.disabled = true;
+    try {
+      const res = await api('POST', `/api/admin/shop/import?${q}`, form, true);
+      renderImport(res);
+      if (apply) { showToast(sp('importDone'), 'success'); load(); document.getElementById('importApply').hidden = true; }
+    } catch (err) {
+      document.getElementById('importResult').innerHTML = `<div class="alert alert-danger mb-0">${esc(err.message)}</div>`;
+      document.getElementById('importApply').hidden = true;
+    }
+    btn.disabled = false;
+  }
+  function renderImport(res) {
+    const c = res.counts;
+    const nothing = !c.created && !c.updated;
+    const fmt = (v) => v === null || v === undefined ? '—' : v === true ? '✓' : v === false ? '✕' : esc(v);
+    const labels = { price: sp('colPrice'), qty: sp('fQty'), in_stock: sp('fStock'), code: sp('fCode'), category: sp('colCat'), old_price: sp('fOldPrice') };
+    const rows = [
+      ...res.updated.map((u) => `<tr><td><span class="badge text-bg-primary">${esc(sp('impUpd'))}</span></td><td>${esc(u.name)}</td><td class="small">${Object.entries(u.changes).map(([k, [a, b]]) => `${esc(labels[k] || k)}: <s class="text-muted">${fmt(a)}</s> → <b>${fmt(b)}</b>`).join('<br>')}</td></tr>`),
+      ...res.created.map((n) => `<tr><td><span class="badge text-bg-success">${esc(sp('impNew'))}</span></td><td>${esc(n.name)}${n.code ? ` <span class="text-muted small">(${esc(n.code)})</span>` : ''}</td><td class="small">${esc(sp('colPrice'))}: <b>${fmt(n.price)}</b>${n.qty != null ? ` · ${esc(sp('fQty'))}: ${n.qty}` : ''}${n.category ? ` · ${esc(n.category)}` : ''}</td></tr>`),
+      ...res.skipped.map((k) => `<tr class="text-muted"><td><span class="badge text-bg-light border">${esc(sp('impSkip'))}</span></td><td>${esc(k.name)} <span class="small">(${esc(sp('impLine'))} ${k.line})</span></td><td class="small">${esc(k.reason)}</td></tr>`),
+    ];
+    document.getElementById('importResult').innerHTML = `
+      <div class="small text-muted mb-2">${esc(sp('impColumns'))}: ${Object.values(res.columns).map((t) => `<span class="badge text-bg-light border">${esc(t)}</span>`).join(' ')}</div>
+      <div class="d-flex flex-wrap gap-2 mb-2">
+        <span class="badge text-bg-success fs-6">${esc(sp('impNew'))}: ${c.created}</span>
+        <span class="badge text-bg-primary fs-6">${esc(sp('impUpd'))}: ${c.updated}</span>
+        <span class="badge text-bg-secondary fs-6">${esc(sp('impSame'))}: ${c.unchanged}</span>
+        ${c.skipped ? `<span class="badge text-bg-warning fs-6">${esc(sp('impSkip'))}: ${c.skipped}</span>` : ''}
+        ${c.new_categories ? `<span class="badge text-bg-info fs-6">${esc(sp('impCatsNew'))}: ${esc(res.new_categories.join(', '))}</span>` : ''}
+      </div>
+      ${res.applied ? `<div class="alert alert-success mb-2">${esc(sp('importDone'))}</div>` : nothing ? `<div class="alert alert-info mb-2">${esc(sp('impNothing'))}</div>` : ''}
+      ${rows.length ? `<div class="table-responsive" style="max-height:340px"><table class="table table-sm mb-0"><tbody>${rows.join('')}</tbody></table></div>` : ''}`;
+    document.getElementById('importApply').hidden = res.applied || nothing;
+  }
+  document.getElementById('importFile').addEventListener('change', (e) => {
+    document.getElementById('importCheck').disabled = !e.target.files.length;
+    document.getElementById('importApply').hidden = true;
+    document.getElementById('importResult').innerHTML = '';
+    if (e.target.files.length) runImport(false);
+  });
+  ['impPrices', 'impStock', 'impCreate', 'impHidden', 'impCats'].forEach((id) => document.getElementById(id).addEventListener('change', () => {
+    if (document.getElementById('importFile').files.length) runImport(false);
+  }));
+  document.getElementById('importCheck').addEventListener('click', () => runImport(false));
+  document.getElementById('importApply').addEventListener('click', () => runImport(true));
+
+  document.getElementById('prodFilter').addEventListener('change', render);
+  window.addEventListener('app:locale-changed', render);
+  load();
+</script>
+{% endblock %}

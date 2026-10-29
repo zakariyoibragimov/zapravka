@@ -1,9 +1,17 @@
 version: "3.9"
 
+# Логи контейнеров: не больше 3 файлов по 10 МБ на сервис — старые записи удаляются сами
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   postgres:
     image: postgres:15-alpine
     restart: unless-stopped
+    logging: *default-logging
     environment:
       POSTGRES_USER: "${POSTGRES_USER:-azs}"
       POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-azs_pass}"
@@ -19,6 +27,9 @@ services:
   redis:
     image: redis:7-alpine
     restart: unless-stopped
+    logging: *default-logging
+    # Redis хранит только временные коды и очередь задач — ограничиваем память
+    command: redis-server --maxmemory 128mb --maxmemory-policy volatile-lru
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -27,6 +38,7 @@ services:
 
   migrate:
     build: .
+    logging: *default-logging
     command: >
       sh -c "alembic upgrade head"
     env_file:
@@ -44,9 +56,13 @@ services:
   app:
     build: .
     restart: unless-stopped
+    logging: *default-logging
     ports:
       # Только localhost: снаружи приложение доступно через Caddy (HTTPS)
       - "127.0.0.1:8000:8000"
+    volumes:
+      # Фото витрины, загруженные в админке, переживают пересборку контейнера
+      - uploads_data:/app/data/uploads
     env_file:
       - .env
     environment:
@@ -88,6 +104,7 @@ services:
     build: .
     command: celery -A app.celery_app worker --loglevel=info --concurrency=4
     restart: unless-stopped
+    logging: *default-logging
     env_file:
       - .env
     environment:
@@ -106,6 +123,7 @@ services:
     build: .
     command: celery -A app.celery_app beat --loglevel=info
     restart: unless-stopped
+    logging: *default-logging
     env_file:
       - .env
     environment:
@@ -122,3 +140,4 @@ services:
 
 volumes:
   pg_data:
+  uploads_data:

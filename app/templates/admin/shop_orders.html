@@ -1,0 +1,317 @@
+{% extends "base.html" %}
+{% block title %}Заказы магазина — RAVIL{% endblock %}
+
+{% block head %}
+<style>
+  .so-switch .form-check-input { width: 3.2em; height: 1.7em; cursor: pointer; }
+  .so-switch .form-check-input:checked { background-color: #16a34a; border-color: #16a34a; }
+  .so-settings { border-left: 5px solid #94a3b8; }
+  .so-settings.on { border-left-color: #16a34a; }
+  .so-tabs .btn { border-radius: 999px; }
+  .so-tabs .badge { margin-left: 4px; }
+  .order-card { border: 1px solid #e5e7eb; border-radius: 14px; background: #fff; padding: 14px 16px; display: grid; gap: 10px; }
+  .order-card.st-new { border-left: 5px solid #f59e0b; }
+  .order-card.st-confirmed { border-left: 5px solid #3b82f6; }
+  .order-card.st-ready { border-left: 5px solid #8b5cf6; }
+  .order-card.st-done { border-left: 5px solid #16a34a; opacity: .85; }
+  .order-card.st-cancelled { border-left: 5px solid #94a3b8; opacity: .65; }
+  .order-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .order-num { font-weight: 800; font-size: 1.1rem; }
+  .order-pill { font-size: .75rem; font-weight: 700; padding: .3em .7em; border-radius: 999px; display: inline-flex; align-items: center; gap: 4px; }
+  .order-items { width: 100%; font-size: .92rem; }
+  .order-items td { padding: 2px 0; }
+  .order-total { font-weight: 800; font-size: 1.05rem; }
+  .order-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+  .order-note-form { display: flex; gap: 6px; flex-wrap: wrap; }
+  .card-row { background: #f8fafc; border-radius: 10px; padding: 8px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+  <div>
+    <h1><i class="bi bi-bag-check me-2 text-primary"></i><span data-so="pageTitle">Заказы магазина</span></h1>
+    <div class="text-muted" data-so="pageSubtitle">Корзина в приложении: самовывоз или доставка, оплата переводом на карту. Список обновляется сам.</div>
+  </div>
+  <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#soSettingsBody"><i class="bi bi-gear me-1"></i><span data-so="settings">Настройки оплаты и доставки</span></button>
+</div>
+
+<div class="card shadow-sm mb-3 so-settings" id="soSettingsCard">
+  <div class="card-body">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+      <div style="flex: 1 1 320px">
+        <h6 class="fw-bold mb-1"><i class="bi bi-cart3 me-1"></i><span data-so="enabledTitle">Принимать заказы из приложения</span></h6>
+        <div class="text-muted small" data-so="enabledHint">Когда включено, у клиентов в «Магазине» появляется корзина. Работает, только если включён сам магазин.</div>
+      </div>
+      <div class="form-check form-switch so-switch d-flex align-items-center gap-2 m-0 ps-0">
+        <input class="form-check-input m-0" type="checkbox" role="switch" id="soEnabled">
+        <label class="form-check-label fw-semibold" for="soEnabled" id="soEnabledState"></label>
+      </div>
+    </div>
+    <div class="collapse" id="soSettingsBody">
+      <form id="soForm" class="mt-3 d-grid gap-3">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <h6 class="fw-bold"><i class="bi bi-truck me-1"></i><span data-so="deliveryTitle">Доставка</span></h6>
+            <div class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" id="soDelivery"><label class="form-check-label" for="soDelivery" data-so="deliveryOn">Доставка включена</label></div>
+            <div class="row g-2">
+              <div class="col-6"><label class="form-label small fw-semibold" data-so="deliveryMin">Доставка от суммы</label><input class="form-control" type="number" min="0" step="0.01" id="soMin"></div>
+              <div class="col-6"><label class="form-label small fw-semibold" data-so="deliveryFee">Стоимость доставки</label><input class="form-control" type="number" min="0" step="0.01" id="soFee"><div class="form-text" data-so="feeHint">0 — бесплатно</div></div>
+              <div class="col-12"><label class="form-label small fw-semibold" data-so="deliveryNote">Условия для клиента</label><input class="form-control" maxlength="300" id="soNote" placeholder="Например: по Душанбе, в течение 2 часов"></div>
+            </div>
+            <div class="form-text" data-so="deliveryHint">Если сумма меньше — клиент может только забрать заказ сам в RAVIL. Доставка — только с оплатой переводом.</div>
+          </div>
+          <div class="col-md-6">
+            <h6 class="fw-bold"><i class="bi bi-shop-window me-1"></i><span data-so="pickupTitle">Самовывоз</span></h6>
+            <div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="soOnSite"><label class="form-check-label" for="soOnSite" data-so="onSite">Можно оплатить при получении на кассе</label></div>
+            <div class="form-text" data-so="onSiteHint">Если выключено — самовывоз тоже только после перевода на карту.</div>
+          </div>
+        </div>
+        <div>
+          <h6 class="fw-bold"><i class="bi bi-credit-card me-1"></i><span data-so="cardsTitle">Карты для оплаты</span></h6>
+          <div class="text-muted small mb-2" data-so="cardsHint">Клиент увидит эти номера после оформления заказа и сможет скопировать их одним нажатием. До 4 карт.</div>
+          <datalist id="bankList"><option value="Алиф Банк"><option value="Эсхата Банк"><option value="Душанбе Сити"><option value="Амонатбонк"><option value="Спитамен Банк"><option value="Хумо"><option value="Арванд"></datalist>
+          <div class="d-grid gap-2" id="soCards"></div>
+        </div>
+        <div><button class="btn btn-primary" type="submit"><i class="bi bi-check-lg me-1"></i><span data-so="save">Сохранить</span></button></div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+  <div class="so-tabs d-flex flex-wrap gap-2" id="soTabs"></div>
+  <input class="form-control form-control-sm ms-auto" style="max-width:240px" id="soSearch" placeholder="№, телефон, адрес">
+</div>
+<div class="d-grid gap-3" id="ordersList"></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const SO_TEXTS = {
+    ru: {
+      on: 'Включено', off: 'Выключено', saved: 'Сохранено', bank: 'Банк', number: 'Номер карты', holder: 'Получатель (необязательно)',
+      tabOpen: 'В работе', tabUnpaid: 'Ждут оплату', tabNew: 'Новые', tabDone: 'Выполнены', tabCancelled: 'Отменены', tabAll: 'Все',
+      empty: 'Заказов нет', st_new: 'Новый', st_confirmed: 'Принят', st_ready: 'Готов', st_done: 'Выполнен', st_cancelled: 'Отменён',
+      pickup: 'Самовывоз', delivery: 'Доставка', transfer: 'Перевод на карту', on_site: 'Оплата при получении',
+      paid: 'Оплачено', waitPay: 'Ждём перевод', reported: 'Клиент прислал чек', receipt: 'Открыть чек',
+      subtotal: 'Товары', fee: 'Доставка', total: 'Итого', free: 'бесплатно', bonus: 'Начислено бонусов',
+      aConfirm: 'Принять', aPaid: 'Оплата получена', aUnpaid: 'Снять оплату', aReadyPickup: 'Собран — ждёт клиента', aReadyDelivery: 'Передан в доставку',
+      aDonePickup: 'Выдан', aDoneDelivery: 'Доставлен', aCancel: 'Отменить', send: 'Отправить', notePh: 'Причина / комментарий клиенту',
+      checkReceipt: 'Проверьте чек и нажмите «Оплата получена» — после этого можно собирать и отправлять',
+      waitReceipt: 'Клиент ещё не прислал чек — собирать и отправлять можно только после оплаты',
+      newToast: 'Новый заказ в магазине', by: 'Обработал', comment: 'Комментарий', pcs: 'шт.',
+    },
+    en: {
+      pageTitle: 'Shop orders', pageSubtitle: 'Cart in the app: pickup or delivery, paid by card transfer. The list refreshes itself.', settings: 'Payment & delivery settings',
+      enabledTitle: 'Accept orders from the app', enabledHint: 'When on, clients get a cart in the Shop tab. Works only while the shop itself is on.',
+      deliveryTitle: 'Delivery', deliveryOn: 'Delivery is on', deliveryMin: 'Delivery from', deliveryFee: 'Delivery price', feeHint: '0 — free', deliveryNote: 'Terms for the client',
+      deliveryHint: 'Below this amount the client can only pick the order up at RAVIL. Delivery requires a card transfer.',
+      pickupTitle: 'Pickup', onSite: 'Can pay at the cashier on pickup', onSiteHint: 'If off, pickup also requires a card transfer first.',
+      cardsTitle: 'Cards for payment', cardsHint: 'Clients see these numbers after placing an order and can copy them in one tap. Up to 4 cards.', save: 'Save',
+      on: 'On', off: 'Off', saved: 'Saved', bank: 'Bank', number: 'Card number', holder: 'Recipient (optional)',
+      tabOpen: 'In progress', tabUnpaid: 'Awaiting payment', tabNew: 'New', tabDone: 'Completed', tabCancelled: 'Cancelled', tabAll: 'All',
+      empty: 'No orders', st_new: 'New', st_confirmed: 'Accepted', st_ready: 'Ready', st_done: 'Completed', st_cancelled: 'Cancelled',
+      pickup: 'Pickup', delivery: 'Delivery', transfer: 'Card transfer', on_site: 'Pay on pickup',
+      paid: 'Paid', waitPay: 'Awaiting transfer', reported: 'Client sent a receipt', receipt: 'Open receipt',
+      subtotal: 'Items', fee: 'Delivery', total: 'Total', free: 'free', bonus: 'Bonuses credited',
+      aConfirm: 'Accept', aPaid: 'Payment received', aUnpaid: 'Unmark payment', aReadyPickup: 'Packed — waiting for client', aReadyDelivery: 'Out for delivery',
+      aDonePickup: 'Handed over', aDoneDelivery: 'Delivered', aCancel: 'Cancel', send: 'Send', notePh: 'Reason / note for the client',
+      checkReceipt: 'Check the receipt and press “Payment received” — then the order can be packed and sent',
+      waitReceipt: 'The client has not sent a receipt yet — pack and send only after payment',
+      newToast: 'New shop order', by: 'Handled by', comment: 'Comment', pcs: 'pcs',
+    },
+    tg: {
+      pageTitle: 'Фармоишҳои мағоза', pageSubtitle: 'Сабад дар барнома: худ гирифтан ё расондан, пардохт бо интиқол ба корт.', settings: 'Танзимоти пардохт ва расондан',
+      enabledTitle: 'Қабули фармоиш аз барнома', enabledHint: 'Вақте фаъол аст, дар «Мағоза» сабад пайдо мешавад.',
+      deliveryTitle: 'Расондан', deliveryOn: 'Расондан фаъол аст', deliveryMin: 'Расондан аз маблағи', deliveryFee: 'Нархи расондан', feeHint: '0 — ройгон', deliveryNote: 'Шартҳо барои мизоҷ',
+      deliveryHint: 'Агар маблағ камтар бошад — мизоҷ фармоишро худаш аз RAVIL мегирад. Расондан — танҳо бо интиқол ба корт.',
+      pickupTitle: 'Худ гирифтан', onSite: 'Пардохт ҳангоми гирифтан дар касса', onSiteHint: 'Агар хомӯш бошад — худ гирифтан ҳам танҳо баъди интиқол.',
+      cardsTitle: 'Кортҳо барои пардохт', cardsHint: 'Мизоҷ ин рақамҳоро баъди фармоиш мебинад. То 4 корт.', save: 'Сабт',
+      on: 'Фаъол', off: 'Хомӯш', saved: 'Сабт шуд', bank: 'Бонк', number: 'Рақами корт', holder: 'Гиранда (ихтиёрӣ)',
+      tabOpen: 'Дар кор', tabUnpaid: 'Интизори пардохт', tabNew: 'Нав', tabDone: 'Иҷрошуда', tabCancelled: 'Бекоршуда', tabAll: 'Ҳама',
+      empty: 'Фармоиш нест', st_new: 'Нав', st_confirmed: 'Қабул шуд', st_ready: 'Тайёр', st_done: 'Иҷро шуд', st_cancelled: 'Бекор шуд',
+      pickup: 'Худ гирифтан', delivery: 'Расондан', transfer: 'Интиқол ба корт', on_site: 'Пардохт ҳангоми гирифтан',
+      paid: 'Пардохт шуд', waitPay: 'Интизори интиқол', reported: 'Мизоҷ чек фиристод', receipt: 'Кушодани чек',
+      subtotal: 'Молҳо', fee: 'Расондан', total: 'Ҳамагӣ', free: 'ройгон', bonus: 'Бонус ҳисоб шуд',
+      aConfirm: 'Қабул', aPaid: 'Пардохт гирифта шуд', aUnpaid: 'Бекор кардани пардохт', aReadyPickup: 'Ҷамъ шуд — интизори мизоҷ', aReadyDelivery: 'Ба расондан дода шуд',
+      aDonePickup: 'Дода шуд', aDoneDelivery: 'Расонда шуд', aCancel: 'Бекор', send: 'Фиристодан', notePh: 'Сабаб / шарҳ барои мизоҷ',
+      checkReceipt: 'Чекро тафтиш карда, «Пардохт гирифта шуд»-ро пахш кунед — баъд фармоишро фиристодан мумкин',
+      waitReceipt: 'Мизоҷ ҳоло чек нафиристодааст — танҳо баъди пардохт фиристед',
+      newToast: 'Фармоиши нав дар мағоза', by: 'Коркард кард', comment: 'Шарҳ', pcs: 'дона',
+    },
+  };
+  document.querySelectorAll('[data-so]').forEach((el) => { if (!(el.dataset.so in SO_TEXTS.ru)) SO_TEXTS.ru[el.dataset.so] = el.textContent.trim(); });
+  const so = (key) => (SO_TEXTS[window.appI18n?.getCurrentLanguage?.() || 'ru'] || {})[key] || SO_TEXTS.ru[key] || key;
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const money = (v) => (window.appI18n?.formatMoney ? appI18n.formatMoney(v) : v);
+  const when = (iso) => iso ? new Date(iso).toLocaleString(window.appI18n?.locale || 'ru-RU', { timeZone: window.appI18n?.timeZone || 'Asia/Dushanbe', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+
+  let config = null;
+  let orders = [];
+  let summary = { new: 0, payment_to_check: 0 };
+  let tab = 'open';
+  let query = '';
+  let noteFor = null;
+  let lastNew = null;
+
+  async function api(method, url, body) {
+    const r = await fetch(url, { method, credentials: 'include', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(Array.isArray(data.detail) ? data.detail.map((d) => d.msg).join('; ') : (data.detail || 'Ошибка'));
+    return data;
+  }
+
+  // ---- Настройки ----
+  function renderConfig() {
+    document.querySelectorAll('[data-so]').forEach((el) => { el.textContent = so(el.dataset.so); });
+    document.getElementById('soEnabled').checked = config.enabled;
+    document.getElementById('soEnabledState').textContent = so(config.enabled ? 'on' : 'off');
+    document.getElementById('soSettingsCard').classList.toggle('on', config.enabled);
+    document.getElementById('soDelivery').checked = config.delivery_enabled;
+    document.getElementById('soMin').value = parseFloat(config.delivery_min_total);
+    document.getElementById('soFee').value = parseFloat(config.delivery_fee);
+    document.getElementById('soNote').value = config.delivery_note || '';
+    document.getElementById('soOnSite').checked = config.pickup_pay_on_site;
+    const cards = [...config.cards];
+    while (cards.length < 4) cards.push({ bank: '', number: '', holder: '' });
+    document.getElementById('soCards').innerHTML = cards.map((c, i) => `
+      <div class="row g-2 card-row" data-card="${i}">
+        <div class="col-md-3"><input class="form-control form-control-sm" list="bankList" maxlength="40" name="bank" placeholder="${esc(so('bank'))}" value="${esc(c.bank)}"></div>
+        <div class="col-md-5"><input class="form-control form-control-sm" inputmode="numeric" maxlength="40" name="number" placeholder="${esc(so('number'))}" value="${esc(c.number)}"></div>
+        <div class="col-md-4"><input class="form-control form-control-sm" maxlength="60" name="holder" placeholder="${esc(so('holder'))}" value="${esc(c.holder)}"></div>
+      </div>`).join('');
+  }
+  function formBody(overrides = {}) {
+    return {
+      enabled: document.getElementById('soEnabled').checked,
+      delivery_enabled: document.getElementById('soDelivery').checked,
+      delivery_min_total: document.getElementById('soMin').value || '0',
+      delivery_fee: document.getElementById('soFee').value || '0',
+      delivery_note: document.getElementById('soNote').value.trim() || null,
+      pickup_pay_on_site: document.getElementById('soOnSite').checked,
+      cards: [...document.querySelectorAll('[data-card]')].map((row) => ({
+        bank: row.querySelector('[name=bank]').value.trim() || null, number: row.querySelector('[name=number]').value.trim(),
+        holder: row.querySelector('[name=holder]').value.trim() || null,
+      })).filter((c) => c.number),
+      ...overrides,
+    };
+  }
+  async function saveConfig(overrides) {
+    try { config = await api('PUT', '/api/admin/shop/orders-config', formBody(overrides)); showToast(so('saved'), 'success'); }
+    catch (err) { showToast(err.message, 'danger'); }
+    renderConfig();
+  }
+  document.getElementById('soEnabled').addEventListener('change', (e) => {
+    if (e.target.checked && !config.cards.length && !config.pickup_pay_on_site) bootstrap.Collapse.getOrCreateInstance('#soSettingsBody').show();
+    saveConfig();
+  });
+  document.getElementById('soForm').addEventListener('submit', (e) => { e.preventDefault(); saveConfig(); });
+
+  // ---- Заказы ----
+  const TABS = [['open', 'tabOpen'], ['unpaid', 'tabUnpaid'], ['new', 'tabNew'], ['done', 'tabDone'], ['cancelled', 'tabCancelled'], ['all', 'tabAll']];
+  function renderTabs() {
+    document.getElementById('soTabs').innerHTML = TABS.map(([key, label]) => {
+      const count = key === 'new' ? summary.new : key === 'unpaid' ? summary.payment_to_check : 0;
+      return `<button type="button" class="btn btn-sm ${tab === key ? 'btn-primary' : 'btn-outline-secondary'}" data-tab="${key}">${esc(so(label))}${count ? `<span class="badge text-bg-danger">${count}</span>` : ''}</button>`;
+    }).join('');
+  }
+  function paymentPill(o) {
+    if (o.payment_method === 'on_site') return `<span class="order-pill text-bg-light border">💵 ${esc(so('on_site'))}</span>${o.paid ? ` <span class="order-pill text-bg-success">✓ ${esc(so('paid'))}</span>` : ''}`;
+    if (o.paid) return `<span class="order-pill text-bg-success">💳 ✓ ${esc(so('paid'))}</span>`;
+    if (o.payment_reported) return `<span class="order-pill text-bg-warning">💳 ${esc(so('reported'))}</span>${o.has_receipt ? ` <a class="order-pill text-bg-light border text-decoration-none" target="_blank" rel="noopener" href="/api/admin/shop/orders/${o.id}/receipt"><i class="bi bi-image"></i> ${esc(so('receipt'))}</a>` : ''}`;
+    return `<span class="order-pill text-bg-light border">💳 ${esc(so('waitPay'))}</span>`;
+  }
+  function actions(o) {
+    if (o.status === 'done' || o.status === 'cancelled') return '';
+    const isDelivery = o.delivery_method === 'delivery';
+    const btn = (action, label, cls) => `<button type="button" class="btn btn-sm ${cls}" data-act="${action}" data-id="${o.id}">${esc(so(label))}</button>`;
+    const list = [];
+    if (o.status === 'new') list.push(btn('confirm', 'aConfirm', 'btn-primary'));
+    if (o.payment_method === 'transfer') list.push(btn('paid', o.paid ? 'aUnpaid' : 'aPaid', o.paid ? 'btn-outline-secondary' : 'btn-success'));
+    const payOk = o.payment_method !== 'transfer' || o.paid;
+    if (payOk && o.status !== 'ready') list.push(btn('ready', isDelivery ? 'aReadyDelivery' : 'aReadyPickup', 'btn-outline-primary'));
+    if (payOk) list.push(btn('done', isDelivery ? 'aDoneDelivery' : 'aDonePickup', 'btn-success'));
+    else list.push(`<span class="small text-muted align-self-center"><i class="bi bi-info-circle me-1"></i>${esc(so(o.payment_reported ? 'checkReceipt' : 'waitReceipt'))}</span>`);
+    list.push(`<button type="button" class="btn btn-sm btn-outline-danger" data-note="${o.id}">${esc(so('aCancel'))}</button>`);
+    const form = noteFor === o.id ? `<div class="order-note-form"><input class="form-control form-control-sm" style="flex:1 1 240px" maxlength="300" id="noteInput" placeholder="${esc(so('notePh'))}">
+      <button type="button" class="btn btn-sm btn-danger" data-act="cancel" data-id="${o.id}">${esc(so('aCancel'))}</button></div>` : '';
+    return `<div class="order-actions">${list.join('')}</div>${form}`;
+  }
+  function renderOrders() {
+    renderTabs();
+    const box = document.getElementById('ordersList');
+    if (!orders.length) { box.innerHTML = `<div class="text-center text-muted py-5">${esc(so('empty'))}</div>`; return; }
+    box.innerHTML = orders.map((o) => `
+      <div class="order-card st-${o.status}">
+        <div class="order-head">
+          <div><span class="order-num">№ ${o.id}</span> <span class="text-muted small ms-1">${esc(when(o.created_at))}</span>
+            <span class="order-pill text-bg-${({ new: 'warning', confirmed: 'primary', ready: 'info', done: 'success', cancelled: 'secondary' })[o.status]} ms-1">${esc(so('st_' + o.status))}</span></div>
+          <div class="fw-semibold">${esc(o.client_name || '')} <a href="tel:${esc(o.phone)}" class="ms-1">${esc(o.phone)}</a></div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <span class="order-pill text-bg-light border">${o.delivery_method === 'delivery' ? '🚚 ' + esc(so('delivery')) : '🏪 ' + esc(so('pickup'))}</span>
+          ${paymentPill(o)}
+        </div>
+        ${o.address ? `<div><i class="bi bi-geo-alt me-1 text-danger"></i>${esc(o.address)}</div>` : ''}
+        ${o.comment ? `<div class="small"><span class="text-muted">${esc(so('comment'))}:</span> ${esc(o.comment)}</div>` : ''}
+        <table class="order-items"><tbody>
+          ${o.items.map((i) => `<tr><td>${esc(i.name)}</td><td class="text-muted text-nowrap px-2">${i.quantity} ${esc(so('pcs'))} × ${esc(money(i.price))}</td><td class="text-end text-nowrap">${esc(money(i.sum))}</td></tr>`).join('')}
+          ${o.delivery_method === 'delivery' ? `<tr class="text-muted"><td colspan="2">${esc(so('fee'))}</td><td class="text-end">${parseFloat(o.delivery_fee) ? esc(money(o.delivery_fee)) : esc(so('free'))}</td></tr>` : ''}
+          <tr><td colspan="2" class="order-total pt-1">${esc(so('total'))}</td><td class="order-total text-end pt-1">${esc(money(o.total))}</td></tr>
+        </tbody></table>
+        ${o.bonus_amount ? `<div class="small text-success fw-semibold">🎁 ${esc(so('bonus'))}: ${esc(o.bonus_amount)}</div>` : ''}
+        ${o.staff_note ? `<div class="small text-muted">💬 ${esc(o.staff_note)}</div>` : ''}
+        ${o.handled_by ? `<div class="small text-muted">${esc(so('by'))}: ${esc(o.handled_by)}</div>` : ''}
+        ${actions(o)}
+      </div>`).join('');
+    if (noteFor) document.getElementById('noteInput')?.focus();
+  }
+  async function loadOrders() {
+    try {
+      const data = await api('GET', `/api/admin/shop/orders?status=${encodeURIComponent(tab)}&q=${encodeURIComponent(query)}`);
+      orders = data.orders;
+      summary = data.summary;
+      if (lastNew !== null && summary.new > lastNew) showToast(so('newToast'), 'warning');
+      lastNew = summary.new;
+      renderOrders();
+    } catch (err) { showToast(err.message, 'danger'); }
+  }
+  document.getElementById('soTabs').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-tab]');
+    if (!b) return;
+    tab = b.dataset.tab;
+    noteFor = null;
+    loadOrders();
+  });
+  let searchTimer;
+  document.getElementById('soSearch').addEventListener('input', (e) => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => { query = e.target.value.trim(); loadOrders(); }, 300);
+  });
+  document.getElementById('ordersList').addEventListener('click', async (e) => {
+    const noteBtn = e.target.closest('[data-note]');
+    if (noteBtn) { noteFor = noteFor === Number(noteBtn.dataset.note) ? null : Number(noteBtn.dataset.note); renderOrders(); return; }
+    const b = e.target.closest('[data-act]');
+    if (!b) return;
+    b.disabled = true;
+    const note = b.dataset.act === 'cancel' ? (document.getElementById('noteInput')?.value.trim() || null) : null;
+    try {
+      const updated = await api('POST', `/api/admin/shop/orders/${b.dataset.id}/${b.dataset.act}`, { note });
+      if (updated.bonus_amount && b.dataset.act === 'done') showToast(`${so('bonus')}: ${updated.bonus_amount}`, 'success');
+      noteFor = null;
+      loadOrders();
+    } catch (err) { b.disabled = false; showToast(err.message, 'danger'); }
+  });
+
+  async function init() {
+    try { config = await api('GET', '/api/admin/shop/orders-config'); renderConfig(); } catch (err) { showToast(err.message, 'danger'); }
+    if (config && !config.enabled) bootstrap.Collapse.getOrCreateInstance('#soSettingsBody').show();
+    loadOrders();
+  }
+  window.addEventListener('app:locale-changed', () => { if (config) renderConfig(); renderOrders(); });
+  // Новые заказы появляются сами, пока страница открыта (поле причины не сбрасываем)
+  setInterval(() => { if (!document.hidden && noteFor === null) loadOrders(); }, 20000);
+  init();
+</script>
+{% endblock %}

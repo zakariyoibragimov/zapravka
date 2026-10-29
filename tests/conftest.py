@@ -31,6 +31,31 @@ def force_stub_sms_provider(monkeypatch):
     monkeypatch.setattr(settings, "SMS_PROVIDER_API_KEY", "")
     monkeypatch.setattr(settings, "SMS_PROVIDER_SENDER", "")
     monkeypatch.setattr(settings, "SMS_PROVIDER_URL", "https://sms.ru/sms/send")
+    monkeypatch.setattr(settings, "SMS_PROVIDER_FALLBACK", "")
+    monkeypatch.setattr(settings, "TELEGRAM_GATEWAY_TOKEN", "")
+    monkeypatch.setattr(settings, "MOBILE_AUTH_SEND_CODE", False)
+
+
+@pytest.fixture(autouse=True)
+def offline_fx_source(monkeypatch):
+    """Тесты не ходят в интернет за курсами валют: источник «недоступен» по умолчанию."""
+    import httpx
+    from app.services import fx_rates
+
+    class _OfflineClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *exc):
+            return False
+
+        async def get(self, url):
+            raise httpx.ConnectError("network disabled in tests")
+
+    monkeypatch.setattr(fx_rates.httpx, "AsyncClient", _OfflineClient)
 
 
 @pytest.fixture(scope="session")

@@ -7,11 +7,28 @@ from app.config import settings
 from app.db.models import AppSetting
 
 BONUS_EXPIRY_MONTHS_KEY = "bonus_expiry_months"
+CURRENCY_KEY = "currency"
+SUPPORTED_CURRENCIES = ("TJS", "RUB", "USD")
+
+
+# Таблица проверяется один раз на движок БД, а не перед каждым чтением настройки
+_settings_table_ready: set[int] = set()
 
 
 async def ensure_app_settings_table(session: AsyncSession) -> None:
+    engine_key = id(session.bind)
+    if engine_key in _settings_table_ready:
+        return
     conn = await session.connection()
     await conn.run_sync(lambda sync_conn: AppSetting.__table__.create(sync_conn, checkfirst=True))
+    _settings_table_ready.add(engine_key)
+
+
+async def get_settings(session: AsyncSession, keys: list[str]) -> dict[str, str]:
+    """Несколько настроек одним запросом: {key: value} только для существующих."""
+    await ensure_app_settings_table(session)
+    result = await session.execute(select(AppSetting.key, AppSetting.value).where(AppSetting.key.in_(keys)))
+    return {key: value for key, value in result.all()}
 
 
 async def get_setting(session: AsyncSession, key: str) -> str | None:
@@ -49,3 +66,16 @@ async def get_bonus_expiry_months(session: AsyncSession) -> int:
         return max(1, int(raw))
     except (TypeError, ValueError):
         return max(1, int(settings.BONUS_EXPIRY_MONTHS or 12))
+
+
+def normalize_currency(value: str | None) -> str | None:
+    code = (value or "").strip().upper()
+    return code if code in SUPPORTED_CURRENCIES else None
+
+
+async def get_app_currency(session: AsyncSession) -> str:
+    return (
+        normalize_currency(await get_setting(session, CURRENCY_KEY))
+        or normalize_currency(settings.DEFAULT_CURRENCY)
+        or SUPPORTED_CURRENCIES[0]
+    )

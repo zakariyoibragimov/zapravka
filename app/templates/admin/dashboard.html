@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Дашборд — АЗС Бонус{% endblock %}
+{% block title %}Дашборд — RAVIL{% endblock %}
 {% block head %}
 <style>
   .kpi-card { border-radius: 14px; border: none; overflow: hidden; }
@@ -144,6 +144,25 @@
             <i class="bi bi-save me-2"></i>Сохранить срок
           </button>
         </form>
+        <hr class="my-4">
+        <form id="currencySettingsForm" class="d-flex flex-column gap-3">
+          <div>
+            <h6 class="mb-1 fw-bold">Валюта</h6>
+            <div class="text-muted small">Показывается клиентам в мобильном приложении: цены на топливо и суммы покупок. Суммы не пересчитываются, меняется только обозначение.</div>
+          </div>
+          <div>
+            <label for="currencySelect" class="form-label small fw-semibold">Валюта программы</label>
+            <select id="currencySelect" class="form-select rounded-3">
+              <option value="TJS">Сомони (TJS)</option>
+              <option value="RUB">Рубль (RUB, ₽)</option>
+              <option value="USD">Доллар (USD, $)</option>
+            </select>
+          </div>
+          <div id="currencySettingsStatus" class="settings-status"></div>
+          <button id="currencySettingsSubmit" type="submit" class="btn btn-primary rounded-3 align-self-start">
+            <i class="bi bi-save me-2"></i>Сохранить валюту
+          </button>
+        </form>
       </div>
     </div>
   </div>
@@ -195,7 +214,7 @@
         <h6 class="mb-3 fw-bold" data-i18n="dashboard_quick_links">Быстрые ссылки</h6>
         <div class="d-flex flex-column gap-2">
           <a href="/cashier" class="btn btn-outline-primary text-start rounded-3">
-            <i class="bi bi-cash-register me-2"></i><span data-i18n="dashboard_open_cashier">Открыть кассу</span>
+            <i class="bi bi-cash-stack me-2"></i><span data-i18n="dashboard_open_cashier">Открыть кассу</span>
           </a>
           <a href="/admin/cashiers" class="btn btn-outline-secondary text-start rounded-3">
             <i class="bi bi-person-badge me-2"></i>Кассиры
@@ -838,8 +857,54 @@ window.addEventListener('azs:offline-queue-flushed', () => {
   loadSuspiciousAlerts();
 });
 
+const currencySettingsForm = document.getElementById('currencySettingsForm');
+const currencySelect = document.getElementById('currencySelect');
+const currencySettingsSubmit = document.getElementById('currencySettingsSubmit');
+const currencySettingsStatus = document.getElementById('currencySettingsStatus');
+
+async function loadCurrencySettings() {
+  if (!currencySelect) return;
+  try {
+    const response = await fetch('/api/admin/settings/currency', { credentials: 'include' });
+    if (!response.ok) return;
+    const payload = await response.json();
+    currencySelect.value = payload.currency;
+    if (currencySettingsStatus) {
+      currencySettingsStatus.textContent = payload.source === 'admin' ? '' : 'Сейчас действует значение по умолчанию.';
+    }
+  } catch {
+    // без связи оставляем текущее значение в форме
+  }
+}
+
+currencySettingsForm?.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  currencySettingsSubmit.disabled = true;
+  try {
+    const response = await fetch('/api/admin/settings/currency', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ currency: currencySelect.value }),
+    });
+    if (!response.ok) {
+      showToast('Не удалось сохранить валюту', 'danger');
+      return;
+    }
+    showToast('Валюта обновлена');
+    if (currencySettingsStatus) {
+      currencySettingsStatus.textContent = 'Сохранено. Клиенты увидят новую валюту при следующем открытии приложения.';
+    }
+  } catch {
+    showToast('Не удалось сохранить валюту', 'danger');
+  } finally {
+    currencySettingsSubmit.disabled = false;
+  }
+});
+
 loadAdminNews();
 loadBonusExpirySettings();
+loadCurrencySettings();
 renderSuspiciousAlerts();
 </script>
 {% endblock %}

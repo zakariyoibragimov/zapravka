@@ -338,7 +338,34 @@
     if (navigator.onLine) flushQueue()
   }, 1500)
 
+  // Записи кэша старше 30 дней удаляем при запуске — они устарели и только занимают память
+  const CACHE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000
+  function pruneCache() {
+    const store = readCacheStore()
+    const edge = Date.now() - CACHE_MAX_AGE_MS
+    let changed = false
+    Object.keys(store).forEach((id) => {
+      const savedAt = Date.parse(store[id] && store[id].savedAt)
+      if (!savedAt || savedAt < edge) {
+        delete store[id]
+        changed = true
+      }
+    })
+    if (changed) writeCacheStore(store)
+  }
+  // При выходе из аккаунта стираем всё, что сохранено для этого клиента
+  function clearCache(scope) {
+    const store = readCacheStore()
+    const prefix = `${scope || 'global'}::`
+    Object.keys(store).forEach((id) => {
+      if (id.startsWith(prefix)) delete store[id]
+    })
+    writeCacheStore(store)
+  }
+  try { pruneCache() } catch {}
+
   window.AZSOffline = {
+    clearCache,
     flushQueue,
     getQueueSize: () => readQueue().length,
     isQueuedResponse: (response) => response?.headers?.get('X-AZS-Offline-Queued') === '1',

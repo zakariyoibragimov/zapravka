@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Касса — АЗС Бонус{% endblock %}
+{% block title %}Касса — RAVIL{% endblock %}
 {% block head %}
 <style>
   /* ── Шапка ────────────────────────────────────────────────────────── */
@@ -9,6 +9,64 @@
 
   /* ── Карточки панелей ─────────────────────────────────────────────── */
   .panel-card { background:#fff; border-radius:16px; box-shadow:0 1px 4px rgba(0,0,0,.07); overflow:hidden; }
+  .bk-badge { animation: bkPulse 1.4s ease-in-out infinite; }
+  @keyframes bkPulse { 50% { transform: translate(-50%, -50%) scale(1.25); } }
+  #bkButton.bk-attention { animation: bkShake .6s ease 2; }
+  @keyframes bkShake { 20%, 60% { transform: translateX(-3px); } 40%, 80% { transform: translateX(3px); } }
+  .bk-card { border: 1px solid #e5e7eb; border-left: 5px solid #f59e0b; border-radius: 12px; padding: 12px 14px; background: #fff; }
+  .bk-card.confirmed { border-left-color: #22c55e; }
+  .bk-card.done { border-left-color: #3b82f6; background: #f8fafc; padding: 8px 14px; }
+  /* Расписание дня: шкала по часам, колонка на каждый пост и колонка новых заявок */
+  .bk-schedule-wrap { border: 1px solid #e5e7eb; border-radius: 12px; background: #fff; overflow: hidden; }
+  .bk-schedule-toggle {
+    display: flex; align-items: center; width: 100%; padding: 10px 14px; border: 0; background: #f8fafc;
+    font-weight: 700; font-size: .9rem; color: #0f172a; cursor: pointer;
+  }
+  .bk-schedule-wrap.collapsed .bk-schedule, .bk-schedule-wrap.collapsed .bk-legend { display: none; }
+  .bk-schedule-wrap.collapsed .bk-schedule-chevron { transform: rotate(180deg); }
+  .bk-schedule { position: relative; max-height: 380px; overflow-y: auto; }
+  .bk-grid { position: relative; display: grid; }
+  .bk-grid-head { position: sticky; top: 0; z-index: 3; display: grid; background: #fff; border-bottom: 1px solid #e5e7eb; }
+  .bk-grid-head div { padding: 6px 8px; font-size: .75rem; font-weight: 700; color: #64748b; text-align: center; white-space: nowrap; }
+  .bk-axis { position: relative; border-right: 1px solid #eef2f7; }
+  .bk-axis span { position: absolute; left: 0; right: 6px; transform: translateY(-50%); text-align: right; font-size: .72rem; color: #94a3b8; font-variant-numeric: tabular-nums; }
+  .bk-lane { position: relative; border-right: 1px dashed #eef2f7; }
+  .bk-lane.pending-lane { background: repeating-linear-gradient(135deg, #fffdf5, #fffdf5 8px, #fff8e6 8px, #fff8e6 16px); }
+  .bk-hourline { position: absolute; left: 0; right: 0; border-top: 1px solid #f1f5f9; }
+  .bk-block {
+    position: absolute; left: 4px; right: 4px; padding: 3px 7px; border-radius: 7px; overflow: hidden; cursor: pointer;
+    font-size: .72rem; line-height: 1.25; color: #fff; box-shadow: 0 2px 6px rgba(15,23,42,.15); transition: transform .12s ease;
+  }
+  .bk-block:hover { transform: scale(1.02); z-index: 2; }
+  .bk-block b { display: block; font-size: .75rem; }
+  .bk-block.confirmed { background: linear-gradient(135deg, #16a34a, #22c55e); }
+  .bk-block.done { background: linear-gradient(135deg, #2563eb, #3b82f6); opacity: .8; }
+  .bk-block.pending { background: linear-gradient(135deg, #f59e0b, #fbbf24); color: #422006; }
+  .bk-block.pending.blocked { background: linear-gradient(135deg, #ef4444, #f87171); color: #fff; }
+  .bk-now { position: absolute; left: 0; right: 0; z-index: 2; border-top: 2px solid #ef4444; pointer-events: none; }
+  .bk-now::before { content: ""; position: absolute; left: -4px; top: -5px; width: 8px; height: 8px; border-radius: 50%; background: #ef4444; }
+  .bk-closed { position: absolute; left: 0; right: 0; background: rgba(148,163,184,.12); pointer-events: none; }
+  .bk-legend { display: flex; flex-wrap: wrap; gap: 12px; padding: 8px 14px; border-top: 1px solid #f1f5f9; font-size: .75rem; color: #64748b; }
+  .bk-legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .bk-legend .lg { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+  .bk-legend .lg.confirmed { background: #22c55e; } .bk-legend .lg.pending { background: #fbbf24; }
+  .bk-legend .lg.done { background: #3b82f6; } .bk-legend .lg.now { background: #ef4444; height: 3px; }
+  .bk-card.flash { animation: bkFlash 1.6s ease; }
+  @keyframes bkFlash { 0%, 40% { box-shadow: 0 0 0 3px #2563eb; } 100% { box-shadow: none; } }
+  .bk-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+  .bk-search { max-width: 260px; }
+  .bk-days .badge { background: rgba(255,255,255,.25); color: inherit; }
+  .bk-days .btn-outline-primary .badge { background: #e0ecff; color: #1d4ed8; }
+  .bk-flag { display: flex; align-items: flex-start; gap: 6px; margin-top: 6px; padding: 6px 10px; border-radius: 8px; font-size: .82rem; font-weight: 600; }
+  .bk-flag.blocked { background: #fee2e2; color: #b91c1c; }
+  .bk-flag.overlap { background: #fef3c7; color: #92400e; }
+  .bk-card.is-blocked { border-left-color: #ef4444; }
+  .bk-quick.free { background: #dcfce7; border-color: #86efac !important; color: #166534; font-weight: 700; }
+  .bk-card.cancelled { border-left-color: #94a3b8; background: #f8fafc; padding: 8px 14px; }
+  .bk-card.cancelled b { text-decoration: line-through; text-decoration-color: #94a3b8; }
+  .bk-note-form { background: #fff5f5; border: 1px solid #fecaca; border-radius: 10px; padding: 10px; animation: bkNoteIn .2s ease; }
+  @keyframes bkNoteIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+  .bk-card .bk-time { font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums; }
   .panel-head { padding:.75rem 1.2rem; font-weight:700; font-size:.9rem;
     letter-spacing:.04em; text-transform:uppercase; }
   .panel-body { padding:1.2rem; }
@@ -261,15 +319,37 @@
 <!-- Шапка -->
 <div class="cashier-header">
   <div>
-    <h4 class="mb-0 fw-bold"><i class="bi bi-cash-register me-2 text-primary"></i><span data-i18n="cashier_page_title">Касса</span></h4>
+    <h4 class="mb-0 fw-bold"><i class="bi bi-cash-stack me-2 text-primary"></i><span data-i18n="cashier_page_title">Касса</span></h4>
     <div class="text-muted small" data-i18n="cashier_page_subtitle">Оформление чека</div>
   </div>
   <div class="d-flex align-items-center gap-3">
     <span id="clockBadge" class="badge bg-light text-dark border fs-6 px-3 py-2"></span>
 
+    <!-- Загруженность мойки: видна клиентам на сайте -->
+    <div class="dropdown" id="washStatusBox" hidden>
+      <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" id="washStatusBtn">
+        <i class="bi bi-droplet-half me-1"></i><span id="washStatusText">Мойка</span>
+      </button>
+      <ul class="dropdown-menu dropdown-menu-end">
+        <li><button class="dropdown-item" type="button" onclick="setWashStatus('free')"><i class="bi bi-check-circle text-success me-2"></i><span data-i18n="wash_free">Свободно</span></button></li>
+        <li><button class="dropdown-item" type="button" onclick="setWashStatus('queue', 10)"><i class="bi bi-hourglass-split text-warning me-2"></i><span data-i18n="wash_queue">Очередь</span> ~10</button></li>
+        <li><button class="dropdown-item" type="button" onclick="setWashStatus('queue', 20)"><i class="bi bi-hourglass-split text-warning me-2"></i><span data-i18n="wash_queue">Очередь</span> ~20</button></li>
+        <li><button class="dropdown-item" type="button" onclick="setWashStatus('queue', 30)"><i class="bi bi-hourglass-split text-warning me-2"></i><span data-i18n="wash_queue">Очередь</span> ~30</button></li>
+        <li><hr class="dropdown-divider"></li>
+        <li><button class="dropdown-item" type="button" onclick="setWashStatus('closed')"><i class="bi bi-x-circle text-secondary me-2"></i><span data-i18n="wash_closed">Закрыто</span></button></li>
+      </ul>
+    </div>
+
+    <!-- Заявки клиентов на мойку из мобильного приложения -->
+    <button class="btn btn-sm btn-outline-primary position-relative" type="button" id="bkButton" hidden
+            data-bs-toggle="modal" data-bs-target="#bkModal">
+      <i class="bi bi-calendar-check me-1"></i><span data-i18n="bk_button">Заявки</span>
+      <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger bk-badge" id="bkBadge" hidden>0</span>
+    </button>
+
     <!-- Авторизация кассира -->
     <div id="cashierAuthLoggedOut" class="d-flex align-items-center gap-2">
-      <button class="btn btn-sm btn-primary" type="button" onclick="window.location.href='/staff-login?role=cashier&next=/cashier'">
+      <button class="btn btn-sm btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#cashierLoginModal">
         <i class="bi bi-box-arrow-in-right me-1"></i><span data-i18n="button_login">Войти</span>
       </button>
     </div>
@@ -317,6 +397,52 @@
 </div>
 
 <!-- Модальное окно: вход кассира -->
+<div class="modal fade" id="bkModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-calendar-check me-2 text-primary"></i><span data-i18n="bk_title">Заявки на мойку</span></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="bk-toolbar mb-3">
+          <div class="btn-group bk-days" role="group" id="bkDays">
+            <button type="button" class="btn btn-sm btn-primary" data-day="today"><span data-i18n="bk_tab_today">Сегодня</span> <span class="badge" data-day-count="today">0</span></button>
+            <button type="button" class="btn btn-sm btn-outline-primary" data-day="tomorrow"><span data-i18n="bk_tab_tomorrow">Завтра</span> <span class="badge" data-day-count="tomorrow">0</span></button>
+            <button type="button" class="btn btn-sm btn-outline-primary" data-day="all"><span data-i18n="bk_tab_all">Все</span> <span class="badge" data-day-count="all">0</span></button>
+          </div>
+          <div class="input-group input-group-sm bk-search">
+            <span class="input-group-text"><i class="bi bi-search"></i></span>
+            <input type="search" class="form-control" id="bkSearch" maxlength="60" placeholder="Телефон, имя, машина">
+          </div>
+        </div>
+        <div class="bk-schedule-wrap mb-3">
+          <button type="button" class="bk-schedule-toggle" id="bkScheduleToggle" aria-expanded="true">
+            <i class="bi bi-calendar3-week me-1"></i><span data-i18n="bk_schedule">Расписание дня</span>
+            <span class="text-muted fw-normal ms-1" id="bkScheduleDay"></span>
+            <i class="bi bi-chevron-up ms-auto bk-schedule-chevron"></i>
+          </button>
+          <div class="bk-schedule" id="bkSchedule"></div>
+          <div class="bk-legend" id="bkLegend">
+            <span><i class="lg confirmed"></i><span data-i18n="bk_legend_confirmed">Подтверждено</span></span>
+            <span><i class="lg pending"></i><span data-i18n="bk_legend_pending">Новая заявка</span></span>
+            <span><i class="lg done"></i><span data-i18n="bk_legend_done">Выполнено</span></span>
+            <span><i class="lg now"></i><span data-i18n="bk_legend_now">Сейчас</span></span>
+          </div>
+        </div>
+        <h6 class="fw-bold text-uppercase small text-muted mb-2" data-i18n="bk_new">Новые заявки</h6>
+        <div id="bkPending" class="d-grid gap-2 mb-4"></div>
+        <h6 class="fw-bold text-uppercase small text-muted mb-2" data-i18n="bk_confirmed">Подтверждённые записи</h6>
+        <div id="bkConfirmed" class="d-grid gap-2 mb-4"></div>
+        <h6 class="fw-bold text-uppercase small text-muted mb-2"><span data-i18n="bk_done_today">Сегодня выполнено</span> <span class="badge bg-primary-subtle text-primary" id="bkDoneCount">0</span></h6>
+        <div id="bkDone" class="d-grid gap-2 mb-4"></div>
+        <h6 class="fw-bold text-uppercase small text-muted mb-2"><span data-i18n="bk_cancelled_title">Отменённые</span> <span class="badge bg-secondary-subtle text-secondary" id="bkCancelledCount">0</span></h6>
+        <div id="bkCancelled" class="d-grid gap-2"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="modal fade" id="cashierLoginModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
@@ -1004,6 +1130,25 @@ window.addEventListener('azs:offline-queue-flushed', () => {
 });
 
 // ── Загрузка цен на топливо ────────────────────────────────────────────────
+// Цены, изменённые администратором, подтягиваются раз в минуту — без сброса выбора кассира
+function fuelPricesSignature(list) {
+  return JSON.stringify((list || []).map((f) => [f.id, f.price_per_liter, f.is_active]));
+}
+async function refreshFuelPricesQuietly() {
+  if (document.hidden) return;
+  try {
+    const r = await fetch('/api/fuel-prices', { cache: 'no-store' });
+    if (!r.ok) return;
+    const fresh = await r.json();
+    if (fuelPricesSignature(fresh) === fuelPricesSignature(fuelsData)) return;
+    const current = document.getElementById('fuelTypeSelect')?.value;
+    await loadFuelPrices();
+    if (current && fresh.some((f) => String(f.id) === String(current) && f.is_active)) selectFuelById(current);
+    showToast(window.appI18n?.t?.('fuel_prices_updated', 'Цены на топливо обновлены') || 'Цены на топливо обновлены', 'info');
+  } catch { /* нет связи — попробуем в следующий раз */ }
+}
+setInterval(refreshFuelPricesQuietly, 60000);
+
 async function loadFuelPrices() {
   try {
     const r = await fetch('/api/fuel-prices', {
@@ -1313,10 +1458,12 @@ function renderCashierClientAvatar(data) {
 
   avatar.textContent = initials;
   if (data.photo_data_url) {
+    avatar.dataset.photoZoom = data.photo_data_url;
     avatar.style.backgroundImage = `url("${data.photo_data_url}")`;
     avatar.style.backgroundColor = '#dbe7ff';
     avatar.style.color = 'transparent';
   } else {
+    delete avatar.dataset.photoZoom;
     avatar.style.backgroundImage = 'linear-gradient(135deg,#0d6efd,#0856d6)';
     avatar.style.backgroundColor = '';
     avatar.style.color = '#fff';
@@ -2023,4 +2170,401 @@ function showState(id) {
 }
 </script>
 <script src="/static/cashier-runtime.js"></script>
+<script>
+  // ---- Загруженность мойки (кассир переключает, клиенты видят на сайте) ----
+  function washHeaders(extra = {}) {
+    const headers = { ...extra };
+    if (typeof cashierToken !== 'undefined' && cashierToken) headers.Authorization = `Bearer ${cashierToken}`;
+    return headers;
+  }
+  function renderWashStatus(data) {
+    const box = document.getElementById('washStatusBox');
+    const btn = document.getElementById('washStatusBtn');
+    const text = document.getElementById('washStatusText');
+    if (!data) { box.hidden = true; return; }
+    box.hidden = false;
+    const t = (key, fallback) => window.appI18n?.t?.(key, fallback) || fallback;
+    const labels = {
+      free: t('wash_free', 'Свободно'),
+      queue: `${t('wash_queue', 'Очередь')} ~${data.queue_minutes || ''} ${t('wash_minutes', 'мин')}`,
+      closed: t('wash_closed', 'Закрыто'),
+    };
+    text.textContent = `${t('wash_label', 'Мойка')}: ${labels[data.status] || data.status}`;
+    btn.className = 'btn btn-sm dropdown-toggle ' + ({ free: 'btn-success', queue: 'btn-warning', closed: 'btn-secondary' }[data.status] || 'btn-outline-secondary');
+  }
+  async function loadWashStatus() {
+    try {
+      const r = await fetch('/api/venue/wash-status', { headers: washHeaders(), credentials: 'include', cache: 'no-store' });
+      renderWashStatus(r.ok ? await r.json() : null);
+    } catch { /* офлайн — оставляем как есть */ }
+  }
+  async function setWashStatus(status, minutes = null) {
+    try {
+      const r = await fetch('/api/venue/wash-status', {
+        method: 'PUT', credentials: 'include',
+        headers: washHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ status, queue_minutes: minutes }),
+      });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) { showToast(data.detail || 'Ошибка', 'danger'); return; }
+      renderWashStatus(data);
+      showToast(window.appI18n?.t?.('wash_saved', 'Статус мойки обновлён на сайте') || 'Статус мойки обновлён на сайте', 'success');
+    } catch {
+      showToast('Нет связи с сервером', 'danger');
+    }
+  }
+  loadWashStatus();
+  setInterval(loadWashStatus, 60000);
+
+  // ---- Заявки на мойку: кассир подтверждает или отвечает «Занято» ----
+  let bkKnownPending = null;
+  const bkT = (key, fallback) => window.appI18n?.t?.(key, fallback) || fallback;
+  const bkEsc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function bkBeep() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      [0, 0.18].forEach((delay) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.frequency.value = 880;
+        gain.gain.setValueAtTime(0.2, ctx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + 0.15);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(ctx.currentTime + delay);
+        osc.stop(ctx.currentTime + delay + 0.16);
+      });
+    } catch { /* звук недоступен — остаётся бейдж */ }
+  }
+  // Открытая форма «Занято» не должна пропадать при автообновлении списка
+  let bkNoteOpenId = null;
+  let bkLastData = null;
+  let bkKnownConfirmed = null;
+
+  function bkNoteForm(b, action) {
+    // Ближайшее свободное время система считает сама — кассиру не нужно вспоминать расписание
+    const free = (b.free_slots || []).map((t) => bkT('bk_free_at', 'Свободно в {t}').replace('{t}', t));
+    const quick = [
+      ...free,
+      ...(free.length ? [] : [bkT('bk_no_free', 'На этот день свободного времени нет — выберите другой день')]),
+      bkT('bk_quick_30', 'Свободно через 30 минут'),
+      bkT('bk_quick_hour', 'Свободно через час'),
+      bkT('bk_quick_other', 'Выберите, пожалуйста, другое время'),
+    ];
+    return `<div class="bk-note-form mt-2" data-note-form="${b.id}">
+      <label class="form-label small fw-semibold mb-1">${bkEsc(bkT('bk_note_label', 'Комментарий клиенту (необязательно)'))}</label>
+      <div class="d-flex flex-wrap gap-1 mb-2">
+        ${quick.map((text, i) => `<button type="button" class="btn btn-light btn-sm border bk-quick${i < free.length ? ' free' : ''}" data-quick="${bkEsc(text)}">${i < free.length ? '<i class="bi bi-clock me-1"></i>' : ''}${bkEsc(text)}</button>`).join('')}
+      </div>
+      <input type="text" class="form-control form-control-sm mb-2" maxlength="300" id="bkNote${b.id}" placeholder="${bkEsc(bkT('bk_note_placeholder', 'Например: свободно после 16:00'))}">
+      <div class="d-flex gap-2">
+        <button type="button" class="btn btn-danger btn-sm" onclick="bkSubmitNote(${b.id}, '${action}')"><i class="bi bi-send me-1"></i>${bkEsc(bkT(action === 'reject' && b.status === 'confirmed' ? 'bk_send_cancel' : 'bk_send_busy', 'Отправить «Занято»'))}</button>
+        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="bkCloseNote()">${bkEsc(bkT('button_cancel', 'Отмена'))}</button>
+      </div>
+    </div>`;
+  }
+  function bkCard(b, kind) {
+    const who = [b.client_name, b.client_phone].filter(Boolean).map(bkEsc).join(' · ');
+    if (kind === 'done') {
+      return `<div class="bk-card done d-flex flex-wrap justify-content-between gap-2 small">
+        <span><b>${bkEsc(b.desired_local.slice(-5))}</b> · ${bkEsc(b.service_name)}${b.price ? ` · ${bkEsc(b.price)}` : ''}${b.bonus_amount ? ` <span class="badge text-bg-success">+${bkEsc(b.bonus_amount)} ${bkEsc(bkT('bk_bonus_short', 'бон.'))}</span>` : ''}</span>
+        <span class="text-muted">${who}${b.handled_by ? ` · ${bkEsc(b.handled_by)}` : ''}</span>
+      </div>`;
+    }
+    if (kind === 'cancelled') {
+      const byClient = b.status === 'cancelled';
+      const reason = byClient
+        ? bkT('bk_cancelled_by_client', 'Клиент отменил')
+        : `${bkT('bk_rejected_by', 'Отказ')}${b.handled_by ? `: ${b.handled_by}` : ''}`;
+      return `<div class="bk-card cancelled d-flex flex-wrap justify-content-between gap-2 small">
+        <span><b>${bkEsc(b.desired_local)}</b> · ${bkEsc(b.service_name)} · <span class="text-muted">${who}</span></span>
+        <span><span class="badge ${byClient ? 'text-bg-secondary' : 'text-bg-danger'}">${bkEsc(reason)}</span>${b.staff_note ? ` <span class="text-muted">«${bkEsc(b.staff_note)}»</span>` : ''}</span>
+      </div>`;
+    }
+    const noteOpen = bkNoteOpenId === b.id;
+    const flags = kind !== 'pending' ? '' : [
+      b.blocked ? `<div class="bk-flag blocked"><i class="bi bi-slash-circle"></i><span>${bkEsc(bkT('bk_conflict_blocked', 'Время уже занято подтверждённой записью — ответьте «Занято»'))}</span></div>` : '',
+      (b.overlaps || []).length ? `<div class="bk-flag overlap"><i class="bi bi-exclamation-triangle"></i><span>${bkEsc(bkT('bk_conflict_with', 'Пересекается с заявкой'))}: ${b.overlaps.map((o) => `${bkEsc(o.time)}${o.client ? ` — ${bkEsc(o.client)}` : ''}`).join(', ')}</span></div>` : '',
+    ].join('');
+    const buttons = kind === 'pending'
+      ? `<button class="btn btn-success btn-sm" onclick="bkAction(${b.id}, 'confirm')"${b.blocked ? ' disabled' : ''}><i class="bi bi-check-lg me-1"></i>${bkEsc(bkT('bk_confirm', 'Подтвердить'))}</button>
+         <button class="btn btn-outline-danger btn-sm" onclick="bkOpenNote(${b.id})"><i class="bi bi-x-lg me-1"></i>${bkEsc(bkT('bk_busy', 'Занято'))}</button>`
+      : `<button class="btn btn-primary btn-sm" onclick="bkAction(${b.id}, 'done')"><i class="bi bi-check2-all me-1"></i>${bkEsc(bkT('bk_done', 'Выполнено'))}</button>
+         <button class="btn btn-outline-secondary btn-sm" onclick="bkOpenNote(${b.id})">${bkEsc(bkT('bk_cancel_record', 'Отменить'))}</button>`;
+    return `<div class="bk-card ${kind}${b.blocked ? ' is-blocked' : ''}" id="bk-card-${b.id}">
+      <div class="d-flex flex-wrap justify-content-between gap-2">
+        <div>
+          <div class="bk-time">${bkEsc(b.desired_local)}</div>
+          <div class="fw-semibold">${bkEsc(b.service_name)}${b.price ? ` · ${bkEsc(b.price)}` : ''} · ~${bkEsc(b.duration_minutes)} ${bkEsc(bkT('wash_minutes', 'мин'))}</div>
+          <div class="text-muted small">${who}</div>
+          ${b.comment ? `<div class="small mt-1"><i class="bi bi-car-front me-1"></i>${bkEsc(b.comment)}</div>` : ''}
+          <div class="text-muted small mt-1">${bkEsc(bkT('bk_received', 'Получена'))}: ${bkEsc(b.created_local || '')}${b.handled_by ? ` · ${bkEsc(bkT('bk_by', 'Обработал'))}: ${bkEsc(b.handled_by)}` : ''}</div>
+          ${flags}
+        </div>
+        ${noteOpen ? '' : `<div class="d-flex flex-wrap align-items-start gap-2">${buttons}</div>`}
+      </div>
+      ${noteOpen ? bkNoteForm(b, 'reject') : ''}
+    </div>`;
+  }
+  // ---- Вкладки по дням и поиск ----
+  let bkDay = 'today';
+  let bkQuery = '';
+  function bkTomorrow(today) {
+    const d = new Date(`${today}T12:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + 1);
+    return d.toISOString().slice(0, 10);
+  }
+  function bkMatchesDay(b, day, today) {
+    if (day === 'all') return true;
+    return b.desired_date === (day === 'today' ? today : bkTomorrow(today));
+  }
+  function bkMatchesQuery(b) {
+    if (!bkQuery) return true;
+    const digits = bkQuery.replace(/\D/g, '');
+    const text = [b.client_name, b.service_name, b.comment, b.desired_local].filter(Boolean).join(' ').toLowerCase();
+    return text.includes(bkQuery) || (digits.length >= 3 && String(b.client_phone || '').replace(/\D/g, '').includes(digits));
+  }
+  function bkFilter(list) {
+    const today = bkLastData?.today;
+    return (list || []).filter((b) => bkMatchesDay(b, bkDay, today) && bkMatchesQuery(b));
+  }
+  function bkRenderDayTabs() {
+    const data = bkLastData;
+    const active = [...(data?.pending || []), ...(data?.confirmed || [])];
+    ['today', 'tomorrow', 'all'].forEach((day) => {
+      const count = active.filter((b) => bkMatchesDay(b, day, data?.today)).length;
+      const badge = document.querySelector(`[data-day-count="${day}"]`);
+      if (badge) badge.textContent = count;
+      const btn = document.querySelector(`[data-day="${day}"]`);
+      if (btn) {
+        btn.classList.toggle('btn-primary', day === bkDay);
+        btn.classList.toggle('btn-outline-primary', day !== bkDay);
+      }
+    });
+  }
+  document.getElementById('bkDays').addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-day]');
+    if (!btn) return;
+    bkDay = btn.dataset.day;
+    bkNoteOpenId = null;
+    bkRenderLists();
+  });
+  document.getElementById('bkSearch').addEventListener('input', (event) => {
+    bkQuery = event.target.value.trim().toLowerCase();
+    bkNoteOpenId = null;
+    bkRenderLists();
+  });
+
+  // ---- Расписание дня ----
+  const BK_PX_PER_MIN = 0.9;          // 54 px на час
+  const BK_SCHEDULE_KEY = 'azs_bk_schedule_collapsed';
+  const bkMin = (hhmm) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
+  const bkHHMM = (mins) => `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;
+  function bkScheduleRange(hours, items) {
+    let open = 8 * 60, close = 22 * 60;
+    const m = /^(\d{1,2}):(\d{2})\s*[-–—]\s*(\d{1,2}):(\d{2})$/.exec((hours || '').trim());
+    if (hours === '24/7') { open = 0; close = 24 * 60; }
+    else if (m) {
+      open = +m[1] * 60 + +m[2];
+      close = +m[3] * 60 + +m[4];
+      if (close <= open) { open = 0; close = 24 * 60; } // работа через полночь — показываем сутки целиком
+    }
+    // Расширяем шкалу, если запись выходит за часы работы
+    items.forEach((it) => { open = Math.min(open, it.start); close = Math.max(close, it.end); });
+    return { open: Math.floor(open / 60) * 60, close: Math.min(24 * 60, Math.ceil(close / 60) * 60), workOpen: m ? +m[1] * 60 + +m[2] : null, workClose: m ? +m[3] * 60 + +m[4] : null };
+  }
+  function bkRenderSchedule() {
+    const data = bkLastData;
+    const box = document.getElementById('bkSchedule');
+    if (!data || !box) return;
+    const day = bkDay === 'tomorrow' ? bkTomorrow(data.today) : data.today;
+    document.getElementById('bkScheduleDay').textContent = `· ${day.split('-').reverse().join('.')}`;
+    const toItem = (b, kind) => {
+      const start = bkMin(b.desired_local.slice(-5));
+      return { b, kind, start, end: Math.min(24 * 60, start + (b.duration_minutes || 30)) };
+    };
+    const ofDay = (list) => (list || []).filter((b) => b.desired_date === day);
+    const busy = [...ofDay(data.confirmed).map((b) => toItem(b, 'confirmed')), ...ofDay(data.done_today).map((b) => toItem(b, 'done'))]
+      .sort((a, z) => a.start - z.start);
+    const pending = ofDay(data.pending).map((b) => toItem(b, 'pending')).sort((a, z) => a.start - z.start);
+    // Раскладываем подтверждённые по постам: каждая запись — на первый свободный пост
+    const bays = Math.max(1, data.bays || 1);
+    const laneEnds = Array(bays).fill(-1);
+    busy.forEach((it) => {
+      let lane = laneEnds.findIndex((end) => end <= it.start);
+      if (lane === -1) lane = laneEnds.indexOf(Math.min(...laneEnds));
+      it.lane = lane;
+      laneEnds[lane] = Math.max(laneEnds[lane], it.end);
+    });
+    const range = bkScheduleRange(data.wash_hours, [...busy, ...pending]);
+    const height = (range.close - range.open) * BK_PX_PER_MIN;
+    const y = (mins) => (mins - range.open) * BK_PX_PER_MIN;
+    const cols = `56px repeat(${bays}, minmax(110px, 1fr)) minmax(110px, 1fr)`;
+    const block = (it) => {
+      const top = y(it.start), h = Math.max(22, (it.end - it.start) * BK_PX_PER_MIN - 2);
+      const who = it.b.client_name || it.b.client_phone || '';
+      const cls = `${it.kind}${it.b.blocked ? ' blocked' : ''}`;
+      return `<div class="bk-block ${cls}" style="top:${top}px;height:${h}px" data-goto="${it.b.id}" title="${bkEsc(`${bkHHMM(it.start)}–${bkHHMM(it.end)} · ${it.b.service_name} · ${who}`)}">
+        <b>${bkHHMM(it.start)}–${bkHHMM(it.end)}</b>${bkEsc(it.b.service_name)}${h > 34 ? `<br>${bkEsc(who)}` : ''}</div>`;
+    };
+    let hoursHtml = '', linesHtml = '';
+    for (let mins = range.open; mins <= range.close; mins += 60) {
+      if (mins > range.open && mins < range.close) hoursHtml += `<span style="top:${y(mins)}px">${bkHHMM(mins)}</span>`;
+      linesHtml += `<div class="bk-hourline" style="top:${y(mins)}px"></div>`;
+    }
+    // Нерабочее время затемнено
+    let closedHtml = '';
+    if (range.workOpen !== null && range.workClose > range.workOpen) {
+      if (range.workOpen > range.open) closedHtml += `<div class="bk-closed" style="top:0;height:${y(range.workOpen)}px"></div>`;
+      if (range.workClose < range.close) closedHtml += `<div class="bk-closed" style="top:${y(range.workClose)}px;height:${height - y(range.workClose)}px"></div>`;
+    }
+    const lanes = Array.from({ length: bays }, (_, i) => `<div class="bk-lane" style="height:${height}px">${linesHtml}${closedHtml}${busy.filter((it) => it.lane === i).map(block).join('')}</div>`).join('');
+    const pendingLane = `<div class="bk-lane pending-lane" style="height:${height}px">${linesHtml}${pending.map(block).join('')}</div>`;
+    const nowParts = new Intl.DateTimeFormat('en-GB', { timeZone: appI18n.timeZone || 'Asia/Dushanbe', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date());
+    const now = bkMin(nowParts);
+    const nowLine = day === data.today && now >= range.open && now <= range.close ? `<div class="bk-now" style="top:${y(now) + 30}px"></div>` : '';
+    const heads = Array.from({ length: bays }, (_, i) => `<div>${bkEsc(bkT('bk_bay', 'Пост'))} ${i + 1}</div>`).join('');
+    box.innerHTML = `
+      <div class="bk-grid-head" style="grid-template-columns:${cols}"><div></div>${heads}<div>${bkEsc(bkT('bk_new_lane', 'Новые заявки'))}</div></div>
+      <div class="bk-grid" style="grid-template-columns:${cols}">
+        <div class="bk-axis" style="height:${height}px">${hoursHtml}</div>${lanes}${pendingLane}
+      </div>${nowLine}`;
+    // Прокрутка к текущему часу при первом показе
+    if (day === data.today && !box.dataset.scrolled) {
+      box.scrollTop = Math.max(0, y(now) - 80);
+      box.dataset.scrolled = '1';
+    }
+  }
+  document.getElementById('bkSchedule').addEventListener('click', (event) => {
+    const target = event.target.closest('[data-goto]');
+    if (!target) return;
+    const card = document.getElementById(`bk-card-${target.dataset.goto}`);
+    if (!card) return;
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    card.classList.remove('flash');
+    void card.offsetWidth;
+    card.classList.add('flash');
+  });
+  (function initScheduleToggle() {
+    const wrap = document.querySelector('.bk-schedule-wrap');
+    const toggle = document.getElementById('bkScheduleToggle');
+    const apply = (collapsed) => { wrap.classList.toggle('collapsed', collapsed); toggle.setAttribute('aria-expanded', String(!collapsed)); };
+    let collapsed = false;
+    try { collapsed = localStorage.getItem(BK_SCHEDULE_KEY) === '1'; } catch (e) {}
+    apply(collapsed);
+    toggle.addEventListener('click', () => {
+      collapsed = !wrap.classList.contains('collapsed');
+      apply(collapsed);
+      try { localStorage.setItem(BK_SCHEDULE_KEY, collapsed ? '1' : '0'); } catch (e) {}
+    });
+  })();
+
+  function bkRenderLists() {
+    const data = bkLastData;
+    if (!data) return;
+    bkRenderDayTabs();
+    bkRenderSchedule();
+    document.getElementById('bkSearch').placeholder = bkT('bk_search', 'Телефон, имя, машина');
+    const empty = (key, fallback) => `<div class="text-muted small">${bkEsc(bkT(key, fallback))}</div>`;
+    const pending = bkFilter(data.pending);
+    const confirmed = bkFilter(data.confirmed);
+    document.getElementById('bkPending').innerHTML = pending.length
+      ? pending.map((b) => bkCard(b, 'pending')).join('') : empty('bk_empty_new', 'Новых заявок нет');
+    document.getElementById('bkConfirmed').innerHTML = confirmed.length
+      ? confirmed.map((b) => bkCard(b, 'confirmed')).join('') : empty('bk_empty_confirmed', 'Подтверждённых записей нет');
+    const doneToday = data.done_today || [];
+    document.getElementById('bkDoneCount').textContent = doneToday.length;
+    document.getElementById('bkDone').innerHTML = doneToday.length
+      ? doneToday.map((b) => bkCard(b, 'done')).join('') : empty('bk_empty_done', 'Пока ничего не выполнено');
+    const cancelled = bkFilter(data.cancelled);
+    document.getElementById('bkCancelledCount').textContent = cancelled.length;
+    document.getElementById('bkCancelled').innerHTML = cancelled.length
+      ? cancelled.map((b) => bkCard(b, 'cancelled')).join('') : empty('bk_empty_cancelled', 'Отменённых записей нет');
+  }
+  function renderBookings(data) {
+    const button = document.getElementById('bkButton');
+    // Запись выключена администратором — кнопку прячем, если не осталось записей, которые надо обслужить
+    if (!data || (!data.enabled && !data.pending.length && !data.confirmed.length)) { button.hidden = true; return; }
+    button.hidden = false;
+    const badge = document.getElementById('bkBadge');
+    badge.hidden = !data.pending_count;
+    badge.textContent = data.pending_count;
+    const firstLoad = !bkLastData;
+    bkLastData = data;
+    if (firstLoad && !data.pending.some((b) => b.desired_date === data.today) && data.pending.length) bkDay = 'all';
+    // Пока кассир пишет комментарий, список не перерисовываем — иначе пропадёт набранный текст
+    if (bkNoteOpenId === null) bkRenderLists();
+
+    const ids = new Set(data.pending.map((b) => b.id));
+    const fresh = bkKnownPending ? [...ids].filter((id) => !bkKnownPending.has(id)) : [];
+    const confirmedIds = new Set(data.confirmed.map((b) => b.id));
+    const cancelledByClient = bkKnownConfirmed
+      ? (data.cancelled || []).filter((b) => b.status === 'cancelled' && bkKnownConfirmed.has(b.id))
+      : [];
+    if (fresh.length || cancelledByClient.length) {
+      bkBeep();
+      if (fresh.length) showToast(`${bkT('bk_new_toast', 'Новая заявка на мойку')}: ${data.pending.find((b) => b.id === fresh[0]).desired_local}`, 'warning');
+      cancelledByClient.forEach((b) => showToast(`${bkT('bk_client_cancelled_toast', 'Клиент отменил запись')}: ${b.desired_local}`, 'warning'));
+      button.classList.remove('bk-attention');
+      void button.offsetWidth;
+      button.classList.add('bk-attention');
+    }
+    bkKnownPending = ids;
+    bkKnownConfirmed = confirmedIds;
+  }
+  async function loadBookings() {
+    try {
+      const r = await fetch('/api/venue/wash-bookings', { headers: washHeaders(), credentials: 'include', cache: 'no-store' });
+      renderBookings(r.ok ? await r.json() : null);
+    } catch { /* офлайн — оставляем как есть */ }
+  }
+  function bkOpenNote(id) {
+    bkNoteOpenId = id;
+    bkRenderLists();
+    document.getElementById(`bkNote${id}`)?.focus();
+  }
+  function bkCloseNote() {
+    bkNoteOpenId = null;
+    bkRenderLists();
+  }
+  function bkSubmitNote(id, action) {
+    const note = document.getElementById(`bkNote${id}`)?.value.trim() || null;
+    bkNoteOpenId = null;
+    bkAction(id, action, note);
+  }
+  document.getElementById('bkModal').addEventListener('click', (event) => {
+    const quick = event.target.closest('[data-quick]');
+    if (!quick) return;
+    const input = quick.closest('[data-note-form]')?.querySelector('input');
+    if (input) { input.value = quick.dataset.quick; input.focus(); }
+  });
+  document.getElementById('bkModal').addEventListener('keydown', (event) => {
+    const form = event.target.closest('[data-note-form]');
+    if (!form) return;
+    if (event.key === 'Enter') { event.preventDefault(); bkSubmitNote(Number(form.dataset.noteForm), 'reject'); }
+    if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); bkCloseNote(); }
+  });
+  document.getElementById('bkModal').addEventListener('hidden.bs.modal', () => { bkNoteOpenId = null; });
+  async function bkAction(id, action, note = null) {
+    try {
+      const r = await fetch(`/api/venue/wash-bookings/${id}/${action}`, {
+        method: 'POST', credentials: 'include',
+        headers: washHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ note }),
+      });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) showToast(typeof data.detail === 'string' ? data.detail : 'Ошибка', 'danger');
+      else if (action === 'done' && data.bonus_amount) showToast(`${bkT('bk_bonus_done', 'Мойка выполнена. Клиенту начислено бонусов')}: +${data.bonus_amount}`, 'success');
+      else showToast(bkT('bk_saved', 'Ответ отправлен клиенту'), 'success');
+    } catch {
+      showToast('Нет связи с сервером', 'danger');
+    }
+    loadBookings();
+  }
+  loadBookings();
+  setInterval(() => { if (!document.hidden) loadBookings(); }, 15000);
+  document.getElementById('bkModal').addEventListener('show.bs.modal', loadBookings);
+  window.addEventListener('app:locale-changed', loadBookings);
+  window.addEventListener('app:locale-changed', loadWashStatus);
+</script>
 {% endblock %}

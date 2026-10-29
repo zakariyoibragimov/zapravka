@@ -1,0 +1,573 @@
+{% extends "base.html" %}
+{% block title %}Мойка и магазин — RAVIL{% endblock %}
+
+{% block head %}
+<style>
+  .venue-status { display: flex; flex-wrap: wrap; gap: 8px; }
+  .venue-status .btn { min-width: 120px; }
+  .venue-status .btn.active-free { background: #16a34a; border-color: #16a34a; color: #fff; }
+  .venue-status .btn.active-queue { background: #f59e0b; border-color: #f59e0b; color: #fff; }
+  .venue-status .btn.active-closed { background: #64748b; border-color: #64748b; color: #fff; }
+  .venue-table td, .venue-table th { vertical-align: middle; white-space: nowrap; }
+  .venue-table td.wrap { white-space: normal; min-width: 160px; }
+  .venue-inactive { opacity: .5; }
+  .booking-card { border-left: 5px solid #94a3b8; transition: border-color .3s ease; }
+  .booking-card.on { border-left-color: #16a34a; }
+  .booking-switch .form-check-input { width: 3.2em; height: 1.7em; cursor: pointer; }
+  .booking-switch .form-check-input:checked { background-color: #16a34a; border-color: #16a34a; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+  <div>
+    <h1><i class="bi bi-droplet-half me-2 text-primary"></i><span data-vn="pageTitle">Мойка и магазин</span></h1>
+    <div class="text-muted" data-vn="pageSubtitle">Прайс-лист мойки, акции магазина и часы работы на сайте</div>
+  </div>
+  <a href="/#shop" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary">
+    <i class="bi bi-box-arrow-up-right me-1"></i><span data-vn="openSite">Посмотреть на сайте</span>
+  </a>
+</div>
+
+<div class="card shadow-sm mb-3 booking-card" id="bookingCard">
+  <div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-3">
+    <div style="flex: 1 1 320px">
+      <h6 class="fw-bold mb-1"><i class="bi bi-calendar-check me-1"></i><span data-vn="bookingTitle">Запись на мойку из приложения</span></h6>
+      <div class="text-muted small" data-vn="bookingHint">Клиенты отправляют заявку на время, кассир подтверждает или отвечает «Занято». Когда выключено — форма записи скрыта у клиентов и новые заявки не принимаются.</div>
+    </div>
+    <div class="input-group input-group-sm" style="width: auto">
+      <span class="input-group-text"><i class="bi bi-car-front me-1"></i><span data-vn="baysLabel">Постов на мойке</span></span>
+      <input type="number" class="form-control" id="washBays" min="1" max="10" style="width: 70px">
+      <button class="btn btn-outline-primary" type="button" id="washBaysSave" data-vn="save">Сохранить</button>
+    </div>
+    <div class="form-check form-switch booking-switch d-flex align-items-center gap-2 m-0 ps-0">
+      <input class="form-check-input m-0" type="checkbox" role="switch" id="bookingSwitch">
+      <label class="form-check-label fw-semibold" for="bookingSwitch" id="bookingState"></label>
+    </div>
+  </div>
+</div>
+
+<div class="card shadow-sm mb-3 booking-card" id="washBonusCard">
+  <div class="card-body">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+      <div style="flex: 1 1 320px">
+        <h6 class="fw-bold mb-1"><i class="bi bi-gift me-1"></i><span data-vn="bonusTitle">Бонусы за мойку</span></h6>
+        <div class="text-muted small" data-vn="bonusHint">Начисляются клиенту, когда кассир отмечает запись на мойку «Выполнено». Срок сгорания — как у остальных бонусов.</div>
+      </div>
+      <div class="form-check form-switch booking-switch d-flex align-items-center gap-2 m-0 ps-0">
+        <input class="form-check-input m-0" type="checkbox" role="switch" id="bonusEnabled">
+        <label class="form-check-label fw-semibold" for="bonusEnabled" id="bonusState"></label>
+      </div>
+    </div>
+    <div class="row g-2 align-items-end">
+      <div class="col-md-5">
+        <div class="btn-group w-100" role="group">
+          <input type="radio" class="btn-check" name="bonusMode" id="bonusModePercent" value="percent" checked>
+          <label class="btn btn-outline-primary" for="bonusModePercent"><i class="bi bi-percent me-1"></i><span data-vn="bonusPercent">% от цены услуги</span></label>
+          <input type="radio" class="btn-check" name="bonusMode" id="bonusModeFixed" value="fixed">
+          <label class="btn btn-outline-primary" for="bonusModeFixed"><i class="bi bi-coin me-1"></i><span data-vn="bonusFixed">За каждую мойку</span></label>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="input-group">
+          <input type="number" class="form-control" id="bonusValue" min="0" step="0.01" placeholder="5">
+          <span class="input-group-text" id="bonusUnit">%</span>
+        </div>
+      </div>
+      <div class="col-md-auto d-grid">
+        <button class="btn btn-primary" type="button" id="bonusSave" data-vn="save">Сохранить</button>
+      </div>
+      <div class="col-12 small text-muted" id="bonusExample"></div>
+    </div>
+  </div>
+</div>
+
+<div class="card shadow-sm mb-3">
+  <div class="card-body d-flex flex-wrap align-items-end justify-content-between gap-3">
+    <div style="flex: 1 1 320px">
+      <h6 class="fw-bold mb-1"><i class="bi bi-telephone me-1"></i><span data-vn="phoneTitle">Телефон администратора</span></h6>
+      <div class="text-muted small" data-vn="phoneHint">Клиенты увидят кнопку «Позвонить администратору» на вкладке «Мойка» в приложении. Пусто — кнопка скрыта.</div>
+    </div>
+    <div class="input-group" style="max-width: 360px">
+      <span class="input-group-text"><i class="bi bi-telephone"></i></span>
+      <input type="tel" class="form-control" id="adminPhone" maxlength="40" placeholder="+992 90 123 45 67">
+      <button class="btn btn-primary" type="button" id="adminPhoneSave" data-vn="save">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-body">
+        <h6 class="fw-bold mb-1" data-vn="statusTitle">Загруженность мойки</h6>
+        <div class="text-muted small mb-3" data-vn="statusHint">Клиенты видят это на сайте сразу. Кассир тоже может переключать статус на кассе.</div>
+        <div class="venue-status mb-3">
+          <button type="button" class="btn btn-outline-success" data-status="free"><i class="bi bi-check-circle me-1"></i><span data-vn="statusFree">Свободно</span></button>
+          <button type="button" class="btn btn-outline-warning" data-status="queue"><i class="bi bi-hourglass-split me-1"></i><span data-vn="statusQueue">Очередь</span></button>
+          <button type="button" class="btn btn-outline-secondary" data-status="closed"><i class="bi bi-x-circle me-1"></i><span data-vn="statusClosed">Закрыто</span></button>
+        </div>
+        <div class="input-group" id="queueBox" style="max-width:280px" hidden>
+          <span class="input-group-text" data-vn="queueWait">Ожидание</span>
+          <input type="number" class="form-control" id="queueMinutes" min="1" max="600" value="15">
+          <span class="input-group-text" data-vn="minutes">мин</span>
+          <button class="btn btn-warning" type="button" id="queueSave" data-vn="save">Сохранить</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-body">
+        <h6 class="fw-bold mb-1" data-vn="hoursTitle">Часы работы</h6>
+        <div class="text-muted small mb-3" data-vn="hoursHint">«24/7» — круглосуточно, или интервал «08:00–22:00». Пусто — не показывать.</div>
+        <div class="row g-2 align-items-end">
+          <div class="col-sm">
+            <label class="form-label small" for="shopHours" data-vn="shopHours">Магазин</label>
+            <input class="form-control" id="shopHours" placeholder="24/7">
+          </div>
+          <div class="col-sm">
+            <label class="form-label small" for="washHours" data-vn="washHours">Мойка</label>
+            <input class="form-control" id="washHours" placeholder="08:00–22:00">
+          </div>
+          <div class="col-sm-auto d-grid">
+            <button class="btn btn-primary" type="button" id="hoursSave" data-vn="save">Сохранить</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card shadow-sm mb-3">
+  <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+    <div>
+      <div class="fw-bold" data-vn="servicesTitle">Прайс-лист мойки</div>
+      <div class="text-muted small" data-vn="servicesHint">Цена сразу меняется на сайте и в мобильном приложении.</div>
+    </div>
+    <button class="btn btn-sm btn-primary" type="button" onclick="openServiceForm()"><i class="bi bi-plus-lg me-1"></i><span data-vn="addService">Добавить услугу</span></button>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 venue-table">
+      <thead class="table-light">
+        <tr>
+          <th data-vn="colService">Услуга</th>
+          <th class="text-end" data-vn="colDuration">Мин</th>
+          <th class="text-end" data-vn="colPrice">Цена</th>
+          <th class="text-end" data-vn="colOrder">Порядок</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="servicesBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card shadow-sm">
+  <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+    <div>
+      <div class="fw-bold" data-vn="promosTitle">Акции магазина</div>
+      <div class="text-muted small" data-vn="promosHint">Акция с датой окончания показывает на сайте таймер и сама исчезает после срока.</div>
+    </div>
+    <button class="btn btn-sm btn-primary" type="button" onclick="openPromoForm()"><i class="bi bi-plus-lg me-1"></i><span data-vn="addPromo">Добавить акцию</span></button>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 venue-table">
+      <thead class="table-light">
+        <tr>
+          <th data-vn="colPromo">Акция</th>
+          <th class="text-end" data-vn="colPrice">Цена</th>
+          <th data-vn="colEnds">До</th>
+          <th class="text-end" data-vn="colOrder">Порядок</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="promosBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Форма услуги -->
+<div class="modal fade" id="serviceModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" id="serviceForm">
+      <div class="modal-header">
+        <h5 class="modal-title" data-vn="serviceFormTitle">Услуга мойки</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body row g-2">
+        <div class="col-12"><label class="form-label small" data-vn="fName">Название</label><input class="form-control" name="name" required maxlength="120" placeholder="Комплексная мойка"></div>
+        <div class="col-12"><label class="form-label small" data-vn="fDescription">Описание</label><input class="form-control" name="description" maxlength="300" placeholder="Кузов, коврики, салон пылесосом"></div>
+        <div class="col-6"><label class="form-label small" data-vn="colPrice">Цена</label><input class="form-control" name="price" type="number" min="0" step="0.01" required></div>
+        <div class="col-6"><label class="form-label small" data-vn="fDuration">Время, мин</label><input class="form-control" name="duration_minutes" type="number" min="1" max="600"></div>
+        <div class="col-6"><label class="form-label small" data-vn="colOrder">Порядок</label><input class="form-control" name="sort_order" type="number" value="0"></div>
+        <div class="col-12 form-check ms-1 mt-2"><input class="form-check-input" type="checkbox" name="is_active" id="svcActive" checked><label class="form-check-label" for="svcActive" data-vn="fActive">Показывать на сайте</label></div>
+      </div>
+      <div class="modal-footer"><button type="submit" class="btn btn-primary" data-vn="save">Сохранить</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- Форма акции -->
+<div class="modal fade" id="promoModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" id="promoForm">
+      <div class="modal-header">
+        <h5 class="modal-title" data-vn="promoFormTitle">Акция магазина</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body row g-2">
+        <div class="col-12"><label class="form-label small" data-vn="fTitle">Название</label><input class="form-control" name="title" required maxlength="120" placeholder="Кофе + хот-дог"></div>
+        <div class="col-12"><label class="form-label small" data-vn="fDescription">Описание</label><input class="form-control" name="description" maxlength="300" placeholder="Каждый день до 10:00"></div>
+        <div class="col-6"><label class="form-label small" data-vn="fPrice">Цена (необязательно)</label><input class="form-control" name="price" type="number" min="0" step="0.01"></div>
+        <div class="col-6"><label class="form-label small" data-vn="fEnds">Действует до</label><input class="form-control" name="ends_at" type="datetime-local"></div>
+        <div class="col-6"><label class="form-label small" data-vn="colOrder">Порядок</label><input class="form-control" name="sort_order" type="number" value="0"></div>
+        <div class="col-12 form-check ms-1 mt-2"><input class="form-check-input" type="checkbox" name="is_active" id="promoActive" checked><label class="form-check-label" for="promoActive" data-vn="fActive">Показывать на сайте</label></div>
+      </div>
+      <div class="modal-footer"><button type="submit" class="btn btn-primary" data-vn="save">Сохранить</button></div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const VN_TEXTS = {
+    ru: {},
+    en: {
+      pageTitle: 'Car wash & shop', pageSubtitle: 'Car wash price list, shop offers and opening hours on the website', openSite: 'View on website',
+      baysLabel: 'Car wash bays', baysHint: 'How many cars are washed at the same time',
+      bonusTitle: 'Car wash bonuses', bonusHint: 'Credited to the client when the cashier marks the car wash booking “Done”. Expiry is the same as for other bonuses.',
+      bonusPercent: '% of service price', bonusFixed: 'Per car wash', bonusOn: 'On', bonusOff: 'Off', bonusUnitFixed: 'bonuses',
+      bonusExamplePercent: 'Example: a car wash for {price} gives the client {bonus} bonuses.', bonusExampleFixed: 'The client gets {bonus} bonuses for every completed car wash.',
+      phoneTitle: 'Administrator phone', phoneHint: 'Clients will see a “Call the administrator” button on the Car wash tab in the app. Empty — the button is hidden.',
+      bookingTitle: 'Car wash booking in the app', bookingHint: 'Clients send a request for a time, the cashier confirms or answers “Busy”. When off, the booking form is hidden from clients and new requests are not accepted.',
+      bookingOn: 'On', bookingOff: 'Off', bookingConfirmOff: 'Turn off booking? Pending requests will get the answer “Booking temporarily disabled”. Confirmed bookings stay valid.', bookingClosed: 'Pending requests answered: {n}',
+      statusTitle: 'Car wash load', statusHint: 'Clients see it on the website right away. Cashiers can switch it too.',
+      statusFree: 'Free', statusQueue: 'Queue', statusClosed: 'Closed', queueWait: 'Wait', minutes: 'min', save: 'Save',
+      hoursTitle: 'Opening hours', hoursHint: '“24/7” or a range like “08:00–22:00”. Empty — hidden.', shopHours: 'Shop', washHours: 'Car wash',
+      servicesTitle: 'Car wash price list', servicesHint: 'Price changes right away on the website and in the mobile app.', addService: 'Add service',
+      colService: 'Service', colDuration: 'Min', colOrder: 'Order',
+      promosTitle: 'Shop offers', promosHint: 'An offer with an end date shows a countdown and disappears after it.', addPromo: 'Add offer',
+      colPromo: 'Offer', colPrice: 'Price', colEnds: 'Until', serviceFormTitle: 'Car wash service', promoFormTitle: 'Shop offer',
+      fName: 'Name', fTitle: 'Title', fDescription: 'Description', fDuration: 'Time, min', fActive: 'Show on website', fPrice: 'Price (optional)', fEnds: 'Valid until',
+      saved: 'Saved', deleted: 'Deleted', error: 'Could not save', confirmDelete: 'Delete?', empty: 'Nothing yet', hidden: 'hidden',
+    },
+    tg: {
+      pageTitle: 'Мошиншӯӣ ва мағоза', pageSubtitle: 'Нархномаи мошиншӯӣ, аксияҳои мағоза ва соатҳои корӣ дар сайт', openSite: 'Дидан дар сайт',
+      baysLabel: 'Постҳои мошиншӯӣ', baysHint: 'Чанд мошин якбора шуста мешавад',
+      bonusTitle: 'Бонусҳо барои мошиншӯӣ', bonusHint: 'Вақте кассир сабтро «Иҷро шуд» қайд мекунад, ба мизоҷ ҳисоб карда мешаванд. Мӯҳлати сӯхтан — мисли бонусҳои дигар.',
+      bonusPercent: '% аз нархи хизмат', bonusFixed: 'Барои ҳар мошиншӯӣ', bonusOn: 'Фаъол', bonusOff: 'Хомӯш', bonusUnitFixed: 'бонус',
+      bonusExamplePercent: 'Мисол: барои мошиншӯии {price} мизоҷ {bonus} бонус мегирад.', bonusExampleFixed: 'Мизоҷ барои ҳар мошиншӯии иҷрошуда {bonus} бонус мегирад.',
+      phoneTitle: 'Телефони маъмур', phoneHint: 'Мизоҷон дар барнома дар ҷадвалаки «Мошиншӯӣ» тугмаи «Ба маъмур занг задан»-ро мебинанд. Холӣ — тугма пинҳон аст.',
+      bookingTitle: 'Сабт ба мошиншӯӣ аз барнома', bookingHint: 'Мизоҷон барои вақт дархост мефиристанд, кассир тасдиқ мекунад ё «Банд» ҷавоб медиҳад. Вақте хомӯш аст — шакли сабт аз мизоҷон пинҳон аст ва дархостҳои нав қабул намешаванд.',
+      bookingOn: 'Фаъол', bookingOff: 'Хомӯш', bookingConfirmOff: 'Сабтро хомӯш кунем? Дархостҳои интизорӣ ҷавоби «Сабт муваққатан хомӯш аст» мегиранд. Сабтҳои тасдиқшуда эътибор доранд.', bookingClosed: 'Ба дархостҳои интизорӣ ҷавоб дода шуд: {n}',
+      statusTitle: 'Банд будани мошиншӯӣ', statusHint: 'Мизоҷон инро фавран дар сайт мебинанд. Хазинадор низ метавонад иваз кунад.',
+      statusFree: 'Озод', statusQueue: 'Навбат', statusClosed: 'Пӯшида', queueWait: 'Интизорӣ', minutes: 'дақ', save: 'Сабт',
+      hoursTitle: 'Соатҳои корӣ', hoursHint: '«24/7» ё фосила «08:00–22:00». Холӣ — нишон дода намешавад.', shopHours: 'Мағоза', washHours: 'Мошиншӯӣ',
+      servicesTitle: 'Нархномаи мошиншӯӣ', servicesHint: 'Нарх фавран дар сайт ва барномаи мобилӣ иваз мешавад.', addService: 'Илова кардани хизмат',
+      colService: 'Хизмат', colDuration: 'Дақ', colOrder: 'Тартиб',
+      promosTitle: 'Аксияҳои мағоза', promosHint: 'Аксия бо санаи анҷом дар сайт таймер нишон медиҳад ва баъд аз мӯҳлат нопадид мешавад.', addPromo: 'Илова кардани аксия',
+      colPromo: 'Аксия', colPrice: 'Нарх', colEnds: 'То', serviceFormTitle: 'Хизмати мошиншӯӣ', promoFormTitle: 'Аксияи мағоза',
+      fName: 'Ном', fTitle: 'Ном', fDescription: 'Тавсиф', fDuration: 'Вақт, дақ', fActive: 'Дар сайт нишон додан', fPrice: 'Нарх (ихтиёрӣ)', fEnds: 'Амал то',
+      saved: 'Сабт шуд', deleted: 'Нест карда шуд', error: 'Сабт кардан нашуд', confirmDelete: 'Нест кунем?', empty: 'Ҳоло чизе нест', hidden: 'пинҳон',
+    },
+  };
+  Object.assign(VN_TEXTS.ru, {
+    bonusOn: 'Включено', bonusOff: 'Выключено', bonusUnitFixed: 'бонусов',
+    bonusExamplePercent: 'Пример: за мойку за {price} клиент получит {bonus} бонусов.', bonusExampleFixed: 'Клиент получит {bonus} бонусов за каждую выполненную мойку.',
+  });
+  Object.assign(VN_TEXTS.ru, { bookingOn: 'Включено', bookingOff: 'Выключено', bookingConfirmOff: 'Выключить запись? Ожидающие заявки получат ответ «Запись на мойку временно отключена». Подтверждённые записи останутся в силе.', bookingClosed: 'Ответ отправлен ожидающим заявкам: {n}' });
+  Object.assign(VN_TEXTS.ru, { saved: 'Сохранено', deleted: 'Удалено', error: 'Не удалось сохранить', confirmDelete: 'Удалить?', empty: 'Пока пусто', hidden: 'скрыта' });
+  document.querySelectorAll('[data-vn]').forEach((el) => {
+    if (!(el.dataset.vn in VN_TEXTS.ru)) VN_TEXTS.ru[el.dataset.vn] = el.textContent.trim();
+  });
+  function vn(key) {
+    const lang = window.appI18n?.getCurrentLanguage?.() || 'ru';
+    return (VN_TEXTS[lang] || {})[key] || VN_TEXTS.ru[key] || key;
+  }
+  function applyVnTexts() { document.querySelectorAll('[data-vn]').forEach((el) => { el.textContent = vn(el.dataset.vn); }); }
+  function esc(value) {
+    return String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
+  }
+
+  let venue = { hours: {}, wash_status: {}, wash_services: [], shop_promos: [] };
+
+  async function api(method, url, body) {
+    const r = await fetch(url, {
+      method, credentials: 'include',
+      headers: body ? { 'Content-Type': 'application/json' } : {},
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const data = r.status === 204 ? {} : await r.json().catch(() => ({}));
+    if (!r.ok) {
+      const detail = Array.isArray(data.detail) ? data.detail.map((d) => d.msg).join('; ') : data.detail;
+      throw new Error(detail || vn('error'));
+    }
+    return data;
+  }
+
+  async function loadVenue() {
+    try {
+      venue = await api('GET', '/api/admin/venue');
+      render();
+    } catch (error) {
+      showToast(error.message, 'danger');
+    }
+  }
+
+  function renderBooking() {
+    const on = !!venue.booking_enabled;
+    document.getElementById('bookingSwitch').checked = on;
+    document.getElementById('bookingState').textContent = vn(on ? 'bookingOn' : 'bookingOff');
+    document.getElementById('bookingCard').classList.toggle('on', on);
+  }
+  document.getElementById('bookingSwitch').addEventListener('change', async (event) => {
+    const enabled = event.target.checked;
+    if (!enabled && !window.confirm(vn('bookingConfirmOff'))) { event.target.checked = true; return; }
+    event.target.disabled = true;
+    try {
+      const result = await api('PUT', '/api/admin/venue/booking', { enabled });
+      venue.booking_enabled = result.enabled;
+      showToast(result.closed_pending ? vn('bookingClosed').replace('{n}', result.closed_pending) : vn('saved'), 'success');
+    } catch (error) {
+      showToast(error.message, 'danger');
+    } finally {
+      event.target.disabled = false;
+      renderBooking();
+    }
+  });
+
+  document.getElementById('adminPhoneSave').addEventListener('click', async () => {
+    try {
+      const result = await api('PUT', '/api/admin/venue/phone', { phone: document.getElementById('adminPhone').value });
+      venue.admin_phone = result.phone;
+      document.getElementById('adminPhone').value = result.phone;
+      showToast(vn('saved'), 'success');
+    } catch (error) {
+      showToast(error.message, 'danger');
+    }
+  });
+
+  // ---- Бонусы за мойку ----
+  function bonusMode() { return document.getElementById('bonusModeFixed').checked ? 'fixed' : 'percent'; }
+  function renderBonusExample() {
+    const mode = bonusMode();
+    const value = parseFloat(document.getElementById('bonusValue').value) || 0;
+    document.getElementById('bonusUnit').textContent = mode === 'fixed' ? vn('bonusUnitFixed') : '%';
+    const sample = (venue.wash_services || []).find((s) => s.is_active && s.price) || { price: '60.00' };
+    const price = parseFloat(sample.price);
+    const bonus = mode === 'fixed' ? value : Math.round(price * value) / 100;
+    document.getElementById('bonusExample').textContent = value > 0
+      ? vn(mode === 'fixed' ? 'bonusExampleFixed' : 'bonusExamplePercent')
+          .replace('{price}', window.appI18n?.formatMoney ? appI18n.formatMoney(price) : price)
+          .replace('{bonus}', bonus.toLocaleString('ru-RU', { maximumFractionDigits: 2 }))
+      : '';
+  }
+  function renderBonus() {
+    const cfg = venue.wash_bonus || { enabled: false, mode: 'percent', value: '0' };
+    document.getElementById('bonusEnabled').checked = !!cfg.enabled;
+    document.getElementById('bonusState').textContent = vn(cfg.enabled ? 'bonusOn' : 'bonusOff');
+    document.getElementById('washBonusCard').classList.toggle('on', !!cfg.enabled);
+    document.getElementById(cfg.mode === 'fixed' ? 'bonusModeFixed' : 'bonusModePercent').checked = true;
+    document.getElementById('bonusValue').value = parseFloat(cfg.value) ? parseFloat(cfg.value) : '';
+    renderBonusExample();
+  }
+  async function saveBonus(enabledOverride) {
+    const enabled = enabledOverride ?? document.getElementById('bonusEnabled').checked;
+    try {
+      venue.wash_bonus = await api('PUT', '/api/admin/venue/wash-bonus', {
+        enabled, mode: bonusMode(), value: document.getElementById('bonusValue').value || '0',
+      });
+      showToast(vn('saved'), 'success');
+    } catch (error) {
+      showToast(error.message, 'danger');
+    }
+    renderBonus();
+  }
+  document.getElementById('bonusEnabled').addEventListener('change', (event) => saveBonus(event.target.checked));
+  document.getElementById('bonusSave').addEventListener('click', () => saveBonus());
+  ['bonusModePercent', 'bonusModeFixed'].forEach((id) => document.getElementById(id).addEventListener('change', renderBonusExample));
+  document.getElementById('bonusValue').addEventListener('input', renderBonusExample);
+
+  document.getElementById('washBaysSave').addEventListener('click', async () => {
+    try {
+      const result = await api('PUT', '/api/admin/venue/wash-bays', { bays: parseInt(document.getElementById('washBays').value, 10) || 1 });
+      venue.wash_bays = result.bays;
+      showToast(vn('saved'), 'success');
+    } catch (error) {
+      showToast(error.message, 'danger');
+    }
+    document.getElementById('washBays').value = venue.wash_bays;
+  });
+
+  function render() {
+    renderBooking();
+    document.getElementById('washBays').value = venue.wash_bays || 1;
+    renderBonus();
+    document.getElementById('adminPhone').value = venue.admin_phone || '';
+    const status = venue.wash_status.status || 'free';
+    document.querySelectorAll('[data-status]').forEach((btn) => {
+      btn.classList.remove('active-free', 'active-queue', 'active-closed');
+      if (btn.dataset.status === status) btn.classList.add(`active-${status}`);
+    });
+    document.getElementById('queueBox').hidden = status !== 'queue';
+    if (venue.wash_status.queue_minutes) document.getElementById('queueMinutes').value = venue.wash_status.queue_minutes;
+    document.getElementById('shopHours').value = venue.hours.shop || '';
+    document.getElementById('washHours').value = venue.hours.wash || '';
+
+    const services = venue.wash_services;
+    document.getElementById('servicesBody').innerHTML = services.length ? services.map((s) => `
+      <tr class="${s.is_active ? '' : 'venue-inactive'}">
+        <td class="wrap"><div class="fw-semibold">${esc(s.name)}${s.is_active ? '' : ` <span class="badge text-bg-secondary">${esc(vn('hidden'))}</span>`}</div><div class="small text-muted">${esc(s.description || '')}</div></td>
+        <td class="text-end">${s.duration_minutes ?? '—'}</td>
+        <td class="text-end fw-semibold">${s.price ?? '—'}</td>
+        <td class="text-end">${s.sort_order}</td>
+        <td class="text-end">
+          <button class="btn btn-sm btn-outline-primary" onclick="openServiceForm(${s.id})"><i class="bi bi-pencil"></i></button>
+          <button class="btn btn-sm btn-outline-danger" onclick="removeItem('wash-services', ${s.id})"><i class="bi bi-trash"></i></button>
+        </td>
+      </tr>`).join('') : `<tr><td colspan="5" class="text-center text-muted py-4">${esc(vn('empty'))}</td></tr>`;
+
+    const promos = venue.shop_promos;
+    document.getElementById('promosBody').innerHTML = promos.length ? promos.map((p) => `
+      <tr class="${p.is_active ? '' : 'venue-inactive'}">
+        <td class="wrap"><div class="fw-semibold">${esc(p.title)}${p.is_active ? '' : ` <span class="badge text-bg-secondary">${esc(vn('hidden'))}</span>`}</div><div class="small text-muted">${esc(p.description || '')}</div></td>
+        <td class="text-end">${p.price ?? '—'}</td>
+        <td>${p.ends_at_local ? esc(stationTimeLabel(p.ends_at_local)) : '—'}</td>
+        <td class="text-end">${p.sort_order}</td>
+        <td class="text-end">
+          <button class="btn btn-sm btn-outline-primary" onclick="openPromoForm(${p.id})"><i class="bi bi-pencil"></i></button>
+          <button class="btn btn-sm btn-outline-danger" onclick="removeItem('shop-promos', ${p.id})"><i class="bi bi-trash"></i></button>
+        </td>
+      </tr>`).join('') : `<tr><td colspan="5" class="text-center text-muted py-4">${esc(vn('empty'))}</td></tr>`;
+  }
+
+  async function saveStatus(status) {
+    const body = { status };
+    if (status === 'queue') body.queue_minutes = parseInt(document.getElementById('queueMinutes').value, 10);
+    try {
+      venue.wash_status = await api('PUT', '/api/admin/venue/wash-status', body);
+      render();
+      showToast(vn('saved'), 'success');
+    } catch (error) {
+      showToast(error.message, 'danger');
+    }
+  }
+  document.querySelectorAll('[data-status]').forEach((btn) => btn.addEventListener('click', () => {
+    if (btn.dataset.status === 'queue') {
+      document.getElementById('queueBox').hidden = false;
+      document.getElementById('queueMinutes').focus();
+      return;
+    }
+    saveStatus(btn.dataset.status);
+  }));
+  document.getElementById('queueSave').addEventListener('click', () => saveStatus('queue'));
+
+  document.getElementById('hoursSave').addEventListener('click', async () => {
+    try {
+      venue.hours = await api('PUT', '/api/admin/venue/hours', {
+        shop: document.getElementById('shopHours').value,
+        wash: document.getElementById('washHours').value,
+      });
+      render();
+      showToast(vn('saved'), 'success');
+    } catch (error) {
+      showToast(error.message, 'danger');
+    }
+  });
+
+  // ---- Формы услуги и акции ----
+  let editingId = null;
+  const numberOrNull = (value) => (value === '' || value === null ? null : value);
+
+  function openServiceForm(id = null) {
+    editingId = id;
+    const form = document.getElementById('serviceForm');
+    const s = venue.wash_services.find((item) => item.id === id);
+    form.reset();
+    form.elements.name.value = s?.name || '';
+    form.elements.description.value = s?.description || '';
+    form.elements.price.value = s?.price || '';
+    form.elements.duration_minutes.value = s?.duration_minutes || '';
+    form.elements.sort_order.value = s?.sort_order ?? 0;
+    form.elements.is_active.checked = s ? s.is_active : true;
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('serviceModal')).show();
+  }
+  document.getElementById('serviceForm').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const form = event.target;
+    const body = {
+      name: form.elements.name.value,
+      description: form.elements.description.value,
+      price: form.elements.price.value,
+      duration_minutes: form.elements.duration_minutes.value ? parseInt(form.elements.duration_minutes.value, 10) : null,
+      sort_order: parseInt(form.elements.sort_order.value || '0', 10),
+      is_active: form.elements.is_active.checked,
+    };
+    try {
+      await api(editingId ? 'PUT' : 'POST', editingId ? `/api/admin/wash-services/${editingId}` : '/api/admin/wash-services', body);
+      bootstrap.Modal.getOrCreateInstance(document.getElementById('serviceModal')).hide();
+      showToast(vn('saved'), 'success');
+      loadVenue();
+    } catch (error) {
+      showToast(error.message, 'danger');
+    }
+  });
+
+  // Время акции — по часам АЗС («2026-10-23T19:50»), без пересчёта в пояс браузера
+  function stationTimeLabel(local) {
+    const [date, time] = local.split('T');
+    const [y, m, d] = date.split('-');
+    return `${d}.${m}.${y}, ${time}`;
+  }
+  function openPromoForm(id = null) {
+    editingId = id;
+    const form = document.getElementById('promoForm');
+    const p = venue.shop_promos.find((item) => item.id === id);
+    form.reset();
+    form.elements.title.value = p?.title || '';
+    form.elements.description.value = p?.description || '';
+    form.elements.price.value = p?.price || '';
+    form.elements.ends_at.value = p?.ends_at_local || '';
+    form.elements.sort_order.value = p?.sort_order ?? 0;
+    form.elements.is_active.checked = p ? p.is_active : true;
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('promoModal')).show();
+  }
+  document.getElementById('promoForm').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const form = event.target;
+    const body = {
+      title: form.elements.title.value,
+      description: form.elements.description.value,
+      price: numberOrNull(form.elements.price.value),
+      ends_at: form.elements.ends_at.value || null,
+      sort_order: parseInt(form.elements.sort_order.value || '0', 10),
+      is_active: form.elements.is_active.checked,
+    };
+    try {
+      await api(editingId ? 'PUT' : 'POST', editingId ? `/api/admin/shop-promos/${editingId}` : '/api/admin/shop-promos', body);
+      bootstrap.Modal.getOrCreateInstance(document.getElementById('promoModal')).hide();
+      showToast(vn('saved'), 'success');
+      loadVenue();
+    } catch (error) {
+      showToast(error.message, 'danger');
+    }
+  });
+
+  async function removeItem(kind, id) {
+    if (!confirm(vn('confirmDelete'))) return;
+    try {
+      await api('DELETE', `/api/admin/${kind}/${id}`);
+      showToast(vn('deleted'), 'success');
+      loadVenue();
+    } catch (error) {
+      showToast(error.message, 'danger');
+    }
+  }
+
+  applyVnTexts();
+  loadVenue();
+  window.addEventListener('app:locale-changed', () => { applyVnTexts(); render(); });
+</script>
+{% endblock %}

@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Удаление аккаунта RAVIL</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #eef4ff;
+      --card: rgba(255,255,255,.94);
+      --text: #102033;
+      --muted: #5c6b82;
+      --blue: #0b63f6;
+      --border: rgba(16,32,51,.08);
+      --shadow: 0 24px 60px rgba(15,23,42,.10);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Manrope', sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(11,99,246,.16), transparent 32%),
+        linear-gradient(180deg, #f7faff 0%, var(--bg) 100%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 28px 16px 48px;
+    }
+    .shell {
+      width: min(920px, 100%);
+      margin: 0 auto;
+    }
+    .eyebrow {
+      display: inline-block;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(11,99,246,.10);
+      color: var(--blue);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+    h1 {
+      margin: 14px 0 10px;
+      font-size: clamp(2rem, 5vw, 3rem);
+      line-height: 1.05;
+    }
+    .lead {
+      margin: 0;
+      color: var(--muted);
+      max-width: 58rem;
+      line-height: 1.7;
+    }
+    .card {
+      margin-top: 22px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 24px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+    }
+    .meta {
+      display: grid;
+      gap: 16px;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    }
+    .meta-box {
+      background: rgba(11,99,246,.05);
+      border-radius: 18px;
+      padding: 16px;
+    }
+    .meta-box strong {
+      display: block;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+    h2 {
+      margin: 0 0 12px;
+      font-size: 1.1rem;
+    }
+    p, li {
+      color: var(--muted);
+      line-height: 1.7;
+    }
+    ul {
+      margin: 10px 0 0;
+      padding-left: 20px;
+    }
+    a { color: var(--blue); }
+    ol { margin: 10px 0 0; padding-left: 22px; }
+    ol li { margin-bottom: 6px; }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <span class="eyebrow">Account deletion</span>
+    <h1>Удаление аккаунта RAVIL</h1>
+    <p class="lead">
+      Вы можете в любой момент удалить свой аккаунт в программе лояльности RAVIL (приложение для Android и веб-версия {{ public_app_url }}/mobile).
+    </p>
+
+    <section class="card">
+      <h2>Как удалить аккаунт в приложении</h2>
+      <ol>
+        <li>Откройте приложение RAVIL или страницу <a href="/mobile">{{ public_app_url }}/mobile</a> и войдите по номеру телефона.</li>
+        <li>Перейдите на вкладку <b>«Профиль»</b>.</li>
+        <li>Внизу нажмите <b>«Удалить аккаунт»</b>.</li>
+        <li>Подтвердите удаление. Если у аккаунта есть пароль, введите его.</li>
+      </ol>
+      <p>Аккаунт удаляется сразу, и приложение выходит из него на всех устройствах.</p>
+    </section>
+
+    <section class="card">
+      <h2>Если нет доступа к приложению</h2>
+      <p>
+        Напишите на <b>remix_993@mail.ru</b> с номера телефона, привязанного к аккаунту, или укажите его в письме.
+        Мы удалим аккаунт в течение 30 дней после проверки, что запрос отправил владелец номера.
+      </p>
+    </section>
+
+    <section class="card">
+      <h2>Что удаляется</h2>
+      <ul>
+        <li>номер телефона (номер освобождается, и с ним можно зарегистрироваться заново);</li>
+        <li>фамилия, имя, отчество, дата рождения и фотография профиля;</li>
+        <li>пароль для входа;</li>
+        <li>бонусный баланс. <b>Неиспользованные бонусы сгорают и не восстанавливаются.</b></li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>Что сохраняется</h2>
+      <p>
+        Обезличенные записи о покупках и операциях с бонусами (сумма, дата, номер чека) хранятся без привязки к вашему телефону и имени.
+        Они нужны для бухгалтерского и налогового учёта АЗС и хранятся в течение срока, установленного законодательством.
+      </p>
+    </section>
+  </main>
+</body>
+</html>

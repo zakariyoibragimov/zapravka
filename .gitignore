@@ -29,3 +29,6 @@ page.html
 *.idsig
 .gradle/
 local.properties
+
+# Загруженные в админке файлы
+data/

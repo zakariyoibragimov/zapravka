@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block title %}Хранилище — RAVIL{% endblock %}
+
+{% block head %}
+<style>
+  .st-tile { border: 1px solid #e5e7eb; border-radius: 14px; background: #fff; padding: 14px 16px; height: 100%; }
+  .st-tile .st-label { font-size: .8rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: .04em; }
+  .st-tile .st-value { font-size: 1.5rem; font-weight: 800; margin-top: 4px; }
+  .st-tile .st-sub { font-size: .85rem; color: #64748b; }
+  .st-bar { height: 12px; border-radius: 999px; background: #e2e8f0; overflow: hidden; margin: 10px 0 6px; }
+  .st-bar i { display: block; height: 100%; border-radius: inherit; background: #22c55e; transition: width .4s ease; }
+  .st-bar.warn i { background: #f59e0b; }
+  .st-bar.low i { background: #dc2626; }
+  .st-list li { padding: 4px 0; }
+  #stLow[hidden] { display: none !important; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+  <div>
+    <h1><i class="bi bi-hdd me-2 text-primary"></i><span data-st="pageTitle">Хранилище</span></h1>
+    <div class="text-muted" data-st="pageSubtitle">Сколько места занято на сервере. Уборка мусора идёт автоматически раз в сутки.</div>
+  </div>
+  <button class="btn btn-primary" type="button" id="stCleanup"><i class="bi bi-stars me-1"></i><span data-st="cleanupNow">Убрать мусор сейчас</span></button>
+</div>
+
+<div class="alert alert-danger d-flex gap-2 align-items-start" id="stLow" hidden>
+  <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+  <div><b data-st="lowTitle">На сервере мало места</b><div class="small" data-st="lowText">Удалите лишние фото в «Витрине» и «Магазине» или сообщите администратору сервера: нужно почистить старые образы Docker (скрипт scripts/server_cleanup.sh) или увеличить диск.</div></div>
+</div>
+
+<div class="card shadow-sm mb-3">
+  <div class="card-body">
+    <div class="d-flex justify-content-between flex-wrap gap-2">
+      <h6 class="fw-bold mb-0"><i class="bi bi-device-hdd me-1"></i><span data-st="diskTitle">Диск сервера</span></h6>
+      <span class="fw-semibold" id="stDiskText"></span>
+    </div>
+    <div class="st-bar" id="stDiskBar"><i></i></div>
+    <div class="small text-muted" id="stDiskFree"></div>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-sm-6 col-lg-3"><div class="st-tile"><div class="st-label" data-st="dbTitle">База данных</div><div class="st-value" id="stDb">—</div><div class="st-sub" data-st="dbSub">клиенты, операции, заказы</div></div></div>
+  <div class="col-sm-6 col-lg-3"><div class="st-tile"><div class="st-label" data-st="showcaseTitle">Фото витрины</div><div class="st-value" id="stShowcase">—</div><div class="st-sub" id="stShowcaseSub"></div></div></div>
+  <div class="col-sm-6 col-lg-3"><div class="st-tile"><div class="st-label" data-st="shopTitle">Фото товаров</div><div class="st-value" id="stShop">—</div><div class="st-sub" id="stShopSub"></div></div></div>
+  <div class="col-sm-6 col-lg-3"><div class="st-tile"><div class="st-label" data-st="receiptsTitle">Чеки переводов</div><div class="st-value" id="stReceipts">—</div><div class="st-sub" id="stReceiptsSub"></div></div></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100"><div class="card-body">
+      <h6 class="fw-bold"><i class="bi bi-magic me-1"></i><span data-st="autoTitle">Что убирается автоматически (каждый день)</span></h6>
+      <ul class="st-list small mb-0 ps-3">
+        <li data-st="auto1">Фото, которые больше нигде не используются (после замены или удаления товара).</li>
+        <li data-st="auto2">Скриншоты чеков переводов старше 180 дней.</li>
+        <li data-st="auto3">Комментарии к мойкам старше года (машина, госномер).</li>
+        <li data-st="auto4">Просроченные коды входа.</li>
+        <li data-st="auto5">Журнал действий старше выбранного срока.</li>
+        <li data-st="auto6">Логи сервера и ошибки: не больше 30 МБ на каждую службу — старые записи удаляются сами.</li>
+        <li data-st="auto7">Новые фото сжимаются (до 1600 px, формат WebP) — обычно 100–300 КБ.</li>
+      </ul>
+      <div class="small text-muted mt-2" id="stLastRun"></div>
+    </div></div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100"><div class="card-body">
+      <h6 class="fw-bold"><i class="bi bi-journal-text me-1"></i><span data-st="logTitle">Журнал действий</span></h6>
+      <div class="small text-muted mb-2"><span data-st="logRecords">Записей сейчас</span>: <b id="stLogs">—</b></div>
+      <label class="form-label small fw-semibold" for="stLogDays" data-st="logKeep">Хранить журнал</label>
+      <select class="form-select" id="stLogDays" style="max-width:260px"></select>
+      <div class="form-text" data-st="keepHint">Бонусы, чеки, заказы и записи на мойку не удаляются никогда — они нужны для учёта и отчётов.</div>
+    </div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const ST_TEXTS = {
+    ru: { days90: '3 месяца', days180: '6 месяцев', days365: '1 год', days730: '2 года', days0: 'Всегда (не удалять)', free: 'свободно', of: 'из',
+          files: 'файлов', count: 'шт.', lastRun: 'Последняя уборка', never: 'ещё не проводилась', removed: 'Убрано', nothing: 'Мусора не найдено — всё чисто', saved: 'Сохранено',
+          unknown: 'нет данных' },
+    en: { pageTitle: 'Storage', pageSubtitle: 'How much space is used on the server. Garbage cleanup runs automatically once a day.', cleanupNow: 'Clean up now',
+          lowTitle: 'The server is running out of space', lowText: 'Delete unneeded photos in Showcase and Shop, or ask the server administrator to prune old Docker images (scripts/server_cleanup.sh) or enlarge the disk.',
+          diskTitle: 'Server disk', dbTitle: 'Database', dbSub: 'clients, operations, orders', showcaseTitle: 'Showcase photos', shopTitle: 'Product photos', receiptsTitle: 'Transfer receipts',
+          autoTitle: 'Cleaned automatically (every day)', auto1: 'Photos that are no longer used anywhere (after replacing or deleting a product).', auto2: 'Transfer receipt screenshots older than 180 days.',
+          auto3: 'Car wash comments older than a year (car, plate number).', auto4: 'Expired login codes.', auto5: 'Action log entries older than the chosen period.',
+          auto6: 'Server logs and errors: at most 30 MB per service — old entries are removed automatically.', auto7: 'New photos are compressed (up to 1600 px, WebP) — usually 100–300 KB.',
+          logTitle: 'Action log', logRecords: 'Entries now', logKeep: 'Keep the log for', keepHint: 'Bonuses, receipts, orders and car wash bookings are never deleted — they are needed for accounting and reports.',
+          days90: '3 months', days180: '6 months', days365: '1 year', days730: '2 years', days0: 'Forever (never delete)', free: 'free', of: 'of',
+          files: 'files', count: 'pcs', lastRun: 'Last cleanup', never: 'not run yet', removed: 'Removed', nothing: 'No garbage found — all clean', saved: 'Saved', unknown: 'no data' },
+    tg: { pageTitle: 'Захира', pageSubtitle: 'Дар сервер чӣ қадар ҷой банд аст. Тозакунӣ ҳар рӯз худкор мегузарад.', cleanupNow: 'Ҳозир тоза кардан',
+          lowTitle: 'Дар сервер ҷой кам мондааст', lowText: 'Аксҳои нолозимро нест кунед ё ба маъмури сервер хабар диҳед.',
+          diskTitle: 'Диски сервер', dbTitle: 'Пойгоҳи додаҳо', dbSub: 'мизоҷон, амалиётҳо, фармоишҳо', showcaseTitle: 'Аксҳои витрина', shopTitle: 'Аксҳои молҳо', receiptsTitle: 'Чекҳои интиқол',
+          autoTitle: 'Худкор тоза мешавад (ҳар рӯз)', logTitle: 'Журнали амалҳо', logRecords: 'Сабтҳо ҳоло', logKeep: 'Нигоҳ доштани журнал',
+          days90: '3 моҳ', days180: '6 моҳ', days365: '1 сол', days730: '2 сол', days0: 'Ҳамеша', free: 'озод', of: 'аз',
+          files: 'файл', count: 'дона', lastRun: 'Тозакунии охирин', never: 'ҳоло нагузаштааст', removed: 'Тоза шуд', nothing: 'Партов ёфт нашуд', saved: 'Сабт шуд', unknown: 'маълумот нест' },
+  };
+  document.querySelectorAll('[data-st]').forEach((el) => { if (!(el.dataset.st in ST_TEXTS.ru)) ST_TEXTS.ru[el.dataset.st] = el.textContent.trim(); });
+  const st = (key) => (ST_TEXTS[window.appI18n?.getCurrentLanguage?.() || 'ru'] || {})[key] || ST_TEXTS.ru[key] || key;
+  const size = (b) => {
+    if (b == null) return st('unknown');
+    const units = ['Б', 'КБ', 'МБ', 'ГБ', 'ТБ'];
+    let i = 0, v = b;
+    while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
+    return `${v.toFixed(v >= 100 || i === 0 ? 0 : 1)} ${units[i]}`;
+  };
+  let data = null;
+
+  async function api(method, url, body) {
+    const r = await fetch(url, { method, credentials: 'include', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
+    const res = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(res.detail || 'Ошибка');
+    return res;
+  }
+  function render() {
+    document.querySelectorAll('[data-st]').forEach((el) => { el.textContent = st(el.dataset.st); });
+    if (!data) return;
+    const d = data.disk;
+    document.getElementById('stLow').hidden = !(d && d.low);
+    if (d) {
+      const used = Math.round(d.used * 100 / d.total);
+      document.getElementById('stDiskText').textContent = `${size(d.used)} ${st('of')} ${size(d.total)}`;
+      document.getElementById('stDiskFree').textContent = `${st('free')}: ${size(d.free)} (${d.free_percent}%)`;
+      const bar = document.getElementById('stDiskBar');
+      bar.querySelector('i').style.width = `${used}%`;
+      bar.classList.toggle('low', d.low);
+      bar.classList.toggle('warn', !d.low && d.free_percent < 25);
+    }
+    document.getElementById('stDb').textContent = size(data.database_bytes);
+    document.getElementById('stShowcase').textContent = size(data.photos.showcase.bytes);
+    document.getElementById('stShowcaseSub').textContent = `${data.photos.showcase.files} ${st('files')}`;
+    document.getElementById('stShop').textContent = size(data.photos.shop.bytes);
+    document.getElementById('stShopSub').textContent = `${data.photos.shop.files} ${st('files')}`;
+    document.getElementById('stReceipts').textContent = size(data.receipts.bytes);
+    document.getElementById('stReceiptsSub').textContent = `${data.receipts.count} ${st('count')}`;
+    document.getElementById('stLogs').textContent = data.action_logs.toLocaleString('ru-RU');
+    const sel = document.getElementById('stLogDays');
+    sel.innerHTML = data.action_log_choices.map((v) => `<option value="${v}">${st('days' + v)}</option>`).join('');
+    sel.value = String(data.action_log_days);
+    const when = data.last_run ? new Date(data.last_run).toLocaleString(window.appI18n?.locale || 'ru-RU', { timeZone: window.appI18n?.timeZone || 'Asia/Dushanbe' }) : st('never');
+    document.getElementById('stLastRun').textContent = `${st('lastRun')}: ${when}`;
+  }
+  async function load() {
+    try { data = await api('GET', '/api/admin/storage'); render(); } catch (e) { showToast(e.message, 'danger'); }
+  }
+  document.getElementById('stLogDays').addEventListener('change', async (e) => {
+    try { data = await api('PUT', '/api/admin/storage/settings', { action_log_days: Number(e.target.value) }); render(); showToast(st('saved'), 'success'); }
+    catch (err) { showToast(err.message, 'danger'); }
+  });
+  document.getElementById('stCleanup').addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    try {
+      const res = await api('POST', '/api/admin/storage/cleanup');
+      data = res;
+      render();
+      const total = Object.values(res.removed).reduce((a, b) => a + Number(b || 0), 0);
+      showToast(total ? `${st('removed')}: ${total}` : st('nothing'), 'success');
+    } catch (err) { showToast(err.message, 'danger'); }
+    btn.disabled = false;
+  });
+  window.addEventListener('app:locale-changed', render);
+  load();
+</script>
+{% endblock %}

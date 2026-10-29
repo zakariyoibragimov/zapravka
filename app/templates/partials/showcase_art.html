@@ -1,0 +1,158 @@
+{# Иллюстрации витрины (пока администратор не загрузил настоящее фото).
+   Анимации: .sa-bub — пузырьки, .sa-steam — пар, .sa-drop — капли, .sa-foam — пена. #}
+{% macro showcase_art(slot) -%}
+{%- if slot == 'drinks' -%}
+<svg class="showcase-art" viewBox="0 0 400 250" role="img" aria-label="Напитки">
+  <defs>
+    <linearGradient id="saDrinksBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0ea5e9"/><stop offset="1" stop-color="#1d4ed8"/></linearGradient>
+    <linearGradient id="saGlass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e0f2fe" stop-opacity=".95"/><stop offset=".5" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#bae6fd" stop-opacity=".95"/></linearGradient>
+  </defs>
+  <rect width="400" height="250" fill="url(#saDrinksBg)"/>
+  <circle cx="320" cy="40" r="90" fill="#fff" opacity=".08"/>
+  <rect x="0" y="200" width="400" height="50" fill="#0b2a6b" opacity=".35"/>
+  <!-- вода -->
+  <rect x="70" y="58" width="56" height="150" rx="18" fill="url(#saGlass)"/>
+  <rect x="86" y="36" width="24" height="26" rx="6" fill="#e0f2fe"/>
+  <rect x="83" y="28" width="30" height="12" rx="4" fill="#38bdf8"/>
+  <rect x="70" y="120" width="56" height="40" fill="#38bdf8" opacity=".9"/>
+  <!-- сок -->
+  <rect x="150" y="80" width="64" height="128" rx="10" fill="#fb923c"/>
+  <path d="M150 90 L182 62 L214 90 Z" fill="#fdba74"/>
+  <rect x="176" y="50" width="14" height="16" rx="3" fill="#f97316"/>
+  <circle cx="182" cy="140" r="20" fill="#fde68a"/>
+  <path d="M182 122 q8 -10 14 -6" stroke="#22c55e" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <!-- банка -->
+  <rect x="240" y="104" width="56" height="104" rx="12" fill="#ef4444"/>
+  <rect x="240" y="112" width="56" height="8" fill="#fca5a5" opacity=".7"/>
+  <rect x="240" y="190" width="56" height="8" fill="#b91c1c" opacity=".6"/>
+  <path d="M256 140 l14 0 l-10 26 l18 -32 l-14 0 l8 -16 z" fill="#fff"/>
+  <!-- стакан с трубочкой -->
+  <path d="M316 120 L364 120 L356 208 L324 208 Z" fill="url(#saGlass)"/>
+  <rect x="318" y="140" width="44" height="66" fill="#a855f7" opacity=".55"/>
+  <path d="M348 88 L340 150" stroke="#f472b6" stroke-width="6" stroke-linecap="round"/>
+  <g fill="#fff" opacity=".75">
+    <circle class="sa-bub" cx="96" cy="190" r="4"/>
+    <circle class="sa-bub" cx="108" cy="196" r="3" style="animation-delay:-1.2s"/>
+    <circle class="sa-bub" cx="334" cy="196" r="3.5" style="animation-delay:-.6s"/>
+    <circle class="sa-bub" cx="346" cy="200" r="2.5" style="animation-delay:-1.8s"/>
+  </g>
+</svg>
+{%- elif slot == 'coffee' -%}
+<svg class="showcase-art" viewBox="0 0 400 250" role="img" aria-label="Кофе и чай">
+  <defs>
+    <linearGradient id="saCoffeeBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f59e0b"/><stop offset="1" stop-color="#9a3412"/></linearGradient>
+  </defs>
+  <rect width="400" height="250" fill="url(#saCoffeeBg)"/>
+  <circle cx="70" cy="50" r="80" fill="#fff" opacity=".08"/>
+  <ellipse cx="200" cy="214" rx="120" ry="18" fill="#fff" opacity=".9"/>
+  <ellipse cx="200" cy="210" rx="96" ry="12" fill="#e5e7eb"/>
+  <path d="M120 100 H270 L258 196 Q256 212 240 212 H150 Q134 212 132 196 Z" fill="#fff"/>
+  <path d="M268 118 q42 0 36 36 q-6 30 -44 28" stroke="#fff" stroke-width="14" fill="none" stroke-linecap="round"/>
+  <ellipse cx="195" cy="104" rx="72" ry="12" fill="#7c2d12"/>
+  <ellipse cx="190" cy="102" rx="22" ry="5" fill="#c2410c" opacity=".8"/>
+  <path d="M150 150 h90" stroke="#fb923c" stroke-width="6" stroke-linecap="round" opacity=".6"/>
+  <g stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" opacity=".85">
+    <path class="sa-steam" d="M170 82 q-14 -18 0 -34 q14 -16 0 -34"/>
+    <path class="sa-steam" d="M200 82 q-14 -18 0 -34 q14 -16 0 -34" style="animation-delay:-1s"/>
+    <path class="sa-steam" d="M230 82 q-14 -18 0 -34 q14 -16 0 -34" style="animation-delay:-2s"/>
+  </g>
+  <!-- пакетик чая -->
+  <path d="M330 60 V150" stroke="#fde68a" stroke-width="2"/>
+  <rect x="314" y="150" width="32" height="40" rx="5" fill="#16a34a"/>
+  <rect x="320" y="158" width="20" height="12" rx="2" fill="#bbf7d0"/>
+</svg>
+{%- elif slot == 'snacks' -%}
+<svg class="showcase-art" viewBox="0 0 400 250" role="img" aria-label="Снеки и сладости">
+  <defs>
+    <linearGradient id="saSnacksBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a855f7"/><stop offset="1" stop-color="#db2777"/></linearGradient>
+  </defs>
+  <rect width="400" height="250" fill="url(#saSnacksBg)"/>
+  <circle cx="330" cy="200" r="100" fill="#fff" opacity=".08"/>
+  <rect x="0" y="206" width="400" height="44" fill="#4c0519" opacity=".3"/>
+  <!-- чипсы -->
+  <g class="sa-tilt">
+    <path d="M70 52 L170 52 L176 210 L64 210 Z" fill="#facc15"/>
+    <path d="M70 52 l8 -10 l8 10 l8 -10 l8 10 l8 -10 l8 10 l8 -10 l8 10 l8 -10 l8 10 l8 -10 l8 10 Z" fill="#eab308"/>
+    <path d="M64 210 l8 10 l8 -10 l8 10 l8 -10 l8 10 l8 -10 l8 10 l8 -10 l8 10 l8 -10 l8 10 l8 -10 l8 10 l8 -10 Z" fill="#eab308"/>
+    <ellipse cx="120" cy="140" rx="34" ry="26" fill="#ef4444"/>
+    <ellipse cx="114" cy="136" rx="14" ry="9" fill="#fde68a" transform="rotate(-20 114 136)"/>
+    <ellipse cx="130" cy="146" rx="12" ry="8" fill="#fcd34d" transform="rotate(25 130 146)"/>
+  </g>
+  <!-- шоколад -->
+  <rect x="200" y="96" width="120" height="112" rx="8" fill="#7c2d12"/>
+  <g fill="#9a3412">
+    <rect x="210" y="106" width="30" height="26" rx="4"/><rect x="245" y="106" width="30" height="26" rx="4"/><rect x="280" y="106" width="30" height="26" rx="4"/>
+    <rect x="210" y="137" width="30" height="26" rx="4"/><rect x="245" y="137" width="30" height="26" rx="4"/><rect x="280" y="137" width="30" height="26" rx="4"/>
+  </g>
+  <path d="M200 160 L320 150 L320 208 L200 208 Z" fill="#60a5fa"/>
+  <path d="M200 160 L320 150" stroke="#bfdbfe" stroke-width="3"/>
+  <!-- леденцы -->
+  <circle class="sa-bub" cx="350" cy="80" r="16" fill="#fde047" style="animation-duration:5s"/>
+  <circle class="sa-bub" cx="182" cy="64" r="10" fill="#4ade80" style="animation-duration:6s;animation-delay:-2s"/>
+</svg>
+{%- elif slot == 'auto' -%}
+<svg class="showcase-art" viewBox="0 0 400 250" role="img" aria-label="Автотовары">
+  <defs>
+    <linearGradient id="saAutoBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#334155"/><stop offset="1" stop-color="#1e3a8a"/></linearGradient>
+  </defs>
+  <rect width="400" height="250" fill="url(#saAutoBg)"/>
+  <circle cx="60" cy="210" r="110" fill="#fff" opacity=".06"/>
+  <rect x="0" y="206" width="400" height="44" fill="#020617" opacity=".35"/>
+  <!-- канистра масла -->
+  <path d="M60 90 H150 V208 H60 Z" fill="#f59e0b"/>
+  <path d="M60 90 L82 64 H150 V90 Z" fill="#fbbf24"/>
+  <rect x="96" y="50" width="24" height="18" rx="4" fill="#111827"/>
+  <path d="M128 64 h18 a10 10 0 0 1 10 10 v20" stroke="#fbbf24" stroke-width="10" fill="none"/>
+  <rect x="74" y="122" width="62" height="54" rx="6" fill="#111827"/>
+  <text x="105" y="156" text-anchor="middle" font-family="Manrope, sans-serif" font-weight="800" font-size="18" fill="#fbbf24">OIL</text>
+  <!-- омыватель -->
+  <rect x="176" y="96" width="62" height="112" rx="14" fill="#22d3ee"/>
+  <rect x="196" y="76" width="22" height="24" rx="5" fill="#0e7490"/>
+  <rect x="186" y="132" width="42" height="40" rx="6" fill="#ecfeff" opacity=".85"/>
+  <path d="M207 142 c-6 9 -10 14 -10 19 a10 10 0 0 0 20 0 c0 -5 -4 -10 -10 -19z" fill="#0891b2"/>
+  <!-- ароматизатор-ёлочка -->
+  <g class="sa-swing" style="transform-origin: 300px 40px">
+    <path d="M300 18 V60" stroke="#e2e8f0" stroke-width="2"/>
+    <path d="M300 60 L336 112 H318 L344 152 H322 L348 190 H252 L278 152 H256 L282 112 H264 Z" fill="#22c55e"/>
+    <rect x="292" y="190" width="16" height="16" fill="#15803d"/>
+  </g>
+</svg>
+{%- else -%}
+<svg class="showcase-art" viewBox="0 0 400 250" role="img" aria-label="Автомойка">
+  <defs>
+    <linearGradient id="saWashBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#2563eb"/></linearGradient>
+    <linearGradient id="saCar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8fafc"/><stop offset="1" stop-color="#cbd5e1"/></linearGradient>
+  </defs>
+  <rect width="400" height="250" fill="url(#saWashBg)"/>
+  <rect x="0" y="200" width="400" height="50" fill="#0c4a6e" opacity=".4"/>
+  <!-- капли сверху -->
+  <g fill="#e0f2fe" opacity=".9">
+    <path class="sa-drop" d="M90 20 c-5 8 -8 12 -8 16 a8 8 0 0 0 16 0 c0 -4 -3 -8 -8 -16z"/>
+    <path class="sa-drop" d="M170 10 c-5 8 -8 12 -8 16 a8 8 0 0 0 16 0 c0 -4 -3 -8 -8 -16z" style="animation-delay:-.7s"/>
+    <path class="sa-drop" d="M250 24 c-5 8 -8 12 -8 16 a8 8 0 0 0 16 0 c0 -4 -3 -8 -8 -16z" style="animation-delay:-1.4s"/>
+    <path class="sa-drop" d="M320 12 c-5 8 -8 12 -8 16 a8 8 0 0 0 16 0 c0 -4 -3 -8 -8 -16z" style="animation-delay:-2.1s"/>
+  </g>
+  <!-- машина -->
+  <path d="M70 176 Q72 150 100 146 L140 112 Q150 104 166 104 H240 Q256 104 268 114 L300 144 Q332 148 334 176 V190 H70 Z" fill="url(#saCar)"/>
+  <path d="M150 118 Q156 112 166 112 H200 V144 H124 Z" fill="#1e3a8a" opacity=".85"/>
+  <path d="M208 112 H238 Q250 112 258 120 L282 144 H208 Z" fill="#1e3a8a" opacity=".85"/>
+  <rect x="300" y="158" width="26" height="10" rx="4" fill="#fde047"/>
+  <circle cx="122" cy="190" r="24" fill="#0f172a"/><circle cx="122" cy="190" r="10" fill="#94a3b8"/>
+  <circle cx="284" cy="190" r="24" fill="#0f172a"/><circle cx="284" cy="190" r="10" fill="#94a3b8"/>
+  <!-- пена -->
+  <g fill="#fff">
+    <circle class="sa-foam" cx="110" cy="146" r="16"/>
+    <circle class="sa-foam" cx="134" cy="138" r="12" style="animation-delay:-.5s"/>
+    <circle class="sa-foam" cx="90" cy="160" r="11" style="animation-delay:-1s"/>
+    <circle class="sa-foam" cx="250" cy="100" r="13" style="animation-delay:-1.5s"/>
+    <circle class="sa-foam" cx="272" cy="108" r="9" style="animation-delay:-.8s"/>
+    <circle class="sa-foam" cx="312" cy="150" r="12" style="animation-delay:-1.2s"/>
+  </g>
+  <g fill="#fff" opacity=".7">
+    <circle class="sa-bub" cx="60" cy="200" r="6"/>
+    <circle class="sa-bub" cx="350" cy="196" r="8" style="animation-delay:-1.5s"/>
+    <circle class="sa-bub" cx="200" cy="206" r="5" style="animation-delay:-.8s"/>
+  </g>
+</svg>
+{%- endif -%}
+{%- endmacro %}

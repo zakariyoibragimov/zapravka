@@ -106,6 +106,10 @@ async def accrue(
         await add_bonus_expiry(session, client, amount_bonus)
 
     await session.flush()
+    # «Приведи друга»: первая покупка приглашённого клиента — бонусы ему и другу (если акция включена)
+    from app.services.loyalty import maybe_reward_referral
+
+    await maybe_reward_referral(session, client, purchase_amount)
     return tx
 
 

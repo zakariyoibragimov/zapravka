@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+{% from 'partials/showcase_art.html' import showcase_art %}
+{% block title %}Витрина — RAVIL{% endblock %}
+
+{% block head %}
+<style>
+  .showcase-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+  .showcase-slot { border-radius: 16px; overflow: hidden; background: #fff; border: 1px solid #e3e9f2; display: flex; flex-direction: column; }
+  .showcase-preview { position: relative; aspect-ratio: 16 / 10; background: #e8eef7; }
+  .showcase-preview img, .showcase-preview .showcase-art { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .showcase-badge { position: absolute; top: 10px; left: 10px; font-size: .72rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: rgba(15,23,42,.72); color: #fff; }
+  .showcase-badge.photo { background: #16a34a; }
+  .showcase-slot .card-body { display: flex; flex-direction: column; gap: 10px; }
+  .showcase-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .showcase-slot.busy { opacity: .6; pointer-events: none; }
+  .showcase-thumbs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .showcase-thumbs:empty { display: none; }
+  .showcase-thumb { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: #e8eef7; }
+  .showcase-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .showcase-thumb button {
+    position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; border-radius: 50%;
+    border: 0; background: rgba(15,23,42,.75); color: #fff; font-size: 12px; line-height: 1;
+    display: grid; place-items: center; cursor: pointer;
+  }
+  .showcase-thumb button:hover { background: #dc2626; }
+  .showcase-thumb:first-child::after {
+    content: attr(data-main); position: absolute; left: 4px; bottom: 4px; font-size: .62rem; font-weight: 700;
+    padding: 2px 6px; border-radius: 999px; background: rgba(22,163,74,.9); color: #fff;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+  <div>
+    <h1><i class="bi bi-images me-2 text-primary"></i><span data-sc="pageTitle">Витрина</span></h1>
+    <div class="text-muted" data-sc="pageSubtitle">Фото магазина и автомойки на сайте</div>
+  </div>
+  <a href="/#shop" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary">
+    <i class="bi bi-box-arrow-up-right me-1"></i><span data-sc="openSite">Посмотреть на сайте</span>
+  </a>
+</div>
+
+<div class="alert alert-info d-flex gap-2 align-items-start">
+  <i class="bi bi-info-circle mt-1"></i>
+  <div data-sc="hint">До 8 фото в каждом разделе — на сайте они сменяют друг друга, в приложении листаются. Первое фото — главное. Пока фото нет, показывается иллюстрация. Подходят JPG, PNG и WebP до 8 МБ; мы сами уменьшим фото и удалим геоданные телефона.</div>
+</div>
+
+<div class="showcase-grid">
+  {% for slot, title in [('drinks', 'Напитки'), ('coffee', 'Кофе и чай'), ('snacks', 'Снеки и сладости'), ('auto', 'Автотовары'), ('wash', 'Автомойка')] %}
+  <div class="showcase-slot" id="slot-{{ slot }}" data-slot="{{ slot }}">
+    <div class="showcase-preview">
+      <img alt="{{ title }}" hidden>
+      <div class="showcase-art-wrap">{{ showcase_art(slot) }}</div>
+      <span class="showcase-badge" data-sc="badgeArt">Иллюстрация</span>
+    </div>
+    <div class="card-body p-3">
+      <div class="d-flex justify-content-between align-items-center">
+        <div class="fw-semibold" data-sc="slot_{{ slot }}">{{ title }}</div>
+        <span class="small text-muted" data-count></span>
+      </div>
+      <div class="showcase-thumbs" data-thumbs></div>
+      <div class="showcase-actions">
+        <label class="btn btn-sm btn-primary mb-0" data-upload>
+          <i class="bi bi-upload me-1"></i><span data-sc="upload">Добавить фото</span>
+          <input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onchange="uploadShowcasePhotos('{{ slot }}', this)">
+        </label>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const SHOWCASE_TEXTS = {
+    ru: {},
+    en: {
+      pageTitle: 'Showcase', pageSubtitle: 'Shop and car wash photos on the website', openSite: 'View on website',
+      hint: 'Up to 8 photos per section: they rotate on the website and can be swiped in the app. The first photo is the main one. JPG, PNG or WebP up to 8 MB; we resize photos and remove location data.',
+      badgeArt: 'Illustration', badgePhoto: 'Photo', upload: 'Add photos', delete: 'Delete photo',
+      slot_drinks: 'Drinks', slot_coffee: 'Coffee & tea', slot_snacks: 'Snacks & sweets', slot_auto: 'Car supplies', slot_wash: 'Car wash',
+      uploaded: 'Photos uploaded', deleted: 'Photo deleted', error: 'Could not save the photo', confirmDelete: 'Delete this photo?', mainPhoto: 'main',
+    },
+    tg: {
+      pageTitle: 'Витрина', pageSubtitle: 'Аксҳои мағоза ва мошиншӯӣ дар сайт', openSite: 'Дидан дар сайт',
+      hint: 'То 8 акс дар ҳар бахш: дар сайт иваз мешаванд, дар барнома варақ зада мешаванд. Акси аввал — асосӣ. JPG, PNG ё WebP то 8 МБ.',
+      badgeArt: 'Тасвир', badgePhoto: 'Акс', upload: 'Илова кардани акс', delete: 'Нест кардани акс',
+      slot_drinks: 'Нӯшокиҳо', slot_coffee: 'Қаҳва ва чой', slot_snacks: 'Газакҳо ва ширинӣ', slot_auto: 'Молҳои автомобилӣ', slot_wash: 'Мошиншӯӣ',
+      uploaded: 'Акс бор карда шуд', deleted: 'Акс нест карда шуд', error: 'Аксро сабт кардан нашуд', confirmDelete: 'Ин аксро нест мекунед?', mainPhoto: 'асосӣ',
+    },
+  };
+  Object.assign(SHOWCASE_TEXTS.ru, {
+    badgePhoto: 'Фото', uploaded: 'Загружено фото', deleted: 'Фото удалено', error: 'Не удалось сохранить фото',
+    confirmDelete: 'Удалить это фото?', mainPhoto: 'главное',
+  });
+  document.querySelectorAll('[data-sc]').forEach((el) => {
+    if (!(el.dataset.sc in SHOWCASE_TEXTS.ru)) SHOWCASE_TEXTS.ru[el.dataset.sc] = el.textContent.trim();
+  });
+
+  function sc(key) {
+    const lang = window.appI18n?.getCurrentLanguage?.() || 'ru';
+    return (SHOWCASE_TEXTS[lang] || {})[key] || SHOWCASE_TEXTS.ru[key] || key;
+  }
+  function applyShowcaseTexts() {
+    document.querySelectorAll('[data-sc]').forEach((el) => { el.textContent = sc(el.dataset.sc); });
+  }
+
+  const MAX_PHOTOS = 8;
+  function renderSlot(slot, photos) {
+    const card = document.getElementById(`slot-${slot}`);
+    if (!card) return;
+    const list = photos || [];
+    const img = card.querySelector('.showcase-preview img');
+    const art = card.querySelector('.showcase-art-wrap');
+    const badge = card.querySelector('.showcase-badge');
+    img.hidden = !list.length;
+    art.hidden = !!list.length;
+    if (list.length) img.src = list[0].url;
+    badge.dataset.sc = list.length ? 'badgePhoto' : 'badgeArt';
+    badge.classList.toggle('photo', !!list.length);
+    badge.textContent = list.length ? `${sc('badgePhoto')} · ${list.length}` : sc('badgeArt');
+    card.querySelector('[data-count]').textContent = `${list.length} / ${MAX_PHOTOS}`;
+    card.querySelector('[data-upload]').classList.toggle('disabled', list.length >= MAX_PHOTOS);
+    card.querySelector('[data-thumbs]').innerHTML = list.map((photo) => `
+      <div class="showcase-thumb" data-main="${sc('mainPhoto')}">
+        <img src="${photo.url}" alt="">
+        <button type="button" title="${sc('delete')}" aria-label="${sc('delete')}" onclick="deleteShowcasePhoto('${slot}', '${photo.id}')">✕</button>
+      </div>`).join('');
+    card.dataset.photos = JSON.stringify(list);
+  }
+
+  async function loadShowcase() {
+    try {
+      const r = await fetch('/api/admin/showcase', { credentials: 'include', cache: 'no-store' });
+      if (!r.ok) return;
+      (await r.json()).forEach((item) => renderSlot(item.slot, item.photos));
+    } catch {}
+  }
+
+  async function uploadShowcasePhotos(slot, input) {
+    const files = [...(input.files || [])];
+    input.value = '';
+    if (!files.length) return;
+    const card = document.getElementById(`slot-${slot}`);
+    card.classList.add('busy');
+    let uploaded = 0;
+    try {
+      for (const file of files) {
+        const form = new FormData();
+        form.append('file', file);
+        const r = await fetch(`/api/admin/showcase/${slot}`, { method: 'POST', body: form, credentials: 'include' });
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          showToast(data.detail || sc('error'), 'danger');
+          break;
+        }
+        uploaded += 1;
+      }
+      if (uploaded) showToast(`${sc('uploaded')}: ${uploaded}`, 'success');
+    } catch {
+      showToast(sc('error'), 'danger');
+    } finally {
+      card.classList.remove('busy');
+      loadShowcase();
+    }
+  }
+
+  async function deleteShowcasePhoto(slot, photoId) {
+    if (!confirm(sc('confirmDelete'))) return;
+    const r = await fetch(`/api/admin/showcase/${slot}/${encodeURIComponent(photoId)}`, { method: 'DELETE', credentials: 'include' });
+    if (r.ok) {
+      showToast(sc('deleted'), 'success');
+      loadShowcase();
+    } else {
+      showToast(sc('error'), 'danger');
+    }
+  }
+
+  applyShowcaseTexts();
+  loadShowcase();
+  window.addEventListener('app:locale-changed', applyShowcaseTexts);
+</script>
+{% endblock %}

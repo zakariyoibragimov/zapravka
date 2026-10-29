@@ -62,6 +62,10 @@ def _attempts_key(phone: str) -> str:
     return f"sms_attempts:{phone}"
 
 
+def _channel_key(phone: str) -> str:
+    return f"sms_channel:{phone}"
+
+
 @dataclass(frozen=True)
 class VerifyCodeResult:
     ok: bool
@@ -195,8 +199,43 @@ def _get_primary_provider() -> str:
     return (settings.SMS_PROVIDER or "stub").strip().lower()
 
 
-def _get_fallback_provider() -> str:
-    return (settings.SMS_PROVIDER_FALLBACK or "").strip().lower()
+def _get_fallback_providers() -> list[str]:
+    raw = (settings.SMS_PROVIDER_FALLBACK or "").replace(";", ",")
+    return [item.strip().lower() for item in raw.split(",") if item.strip()]
+
+
+def _provider_chain(primary: str) -> list[str]:
+    chain = [primary]
+    for provider in _get_fallback_providers():
+        if provider not in chain:
+            chain.append(provider)
+    return chain
+
+
+async def _send_via_telegram(phone: str, code: str) -> None:
+    token = (settings.TELEGRAM_GATEWAY_TOKEN or "").strip()
+    if not token:
+        raise SMSDeliveryError("Не настроен TELEGRAM_GATEWAY_TOKEN")
+
+    payload: dict[str, Any] = {
+        "phone_number": phone,
+        "code": code,
+        "ttl": min(3600, max(30, settings.SMS_CODE_TTL_SECONDS)),
+    }
+    headers = {"Authorization": f"Bearer {token}"}
+
+    try:
+        async with httpx.AsyncClient(timeout=10) as client:
+            response = await client.post(settings.TELEGRAM_GATEWAY_URL, json=payload, headers=headers)
+            response.raise_for_status()
+            provider_payload = response.json()
+    except httpx.HTTPError as exc:
+        raise SMSDeliveryError("Telegram Gateway недоступен") from exc
+    except ValueError as exc:
+        raise SMSDeliveryError("Telegram Gateway вернул некорректный ответ") from exc
+
+    if not provider_payload.get("ok"):
+        raise SMSDeliveryError(provider_payload.get("error") or "Telegram Gateway не отправил код")
 
 
 async def _send_via_sms_ru(phone: str, message: str) -> None:
@@ -296,7 +335,11 @@ async def _send_via_smsc(phone: str, message: str) -> None:
         raise SMSDeliveryError("SMSC не подтвердил отправку SMS")
 
 
-async def _send_with_provider(provider: str, phone: str, message: str) -> None:
+async def _send_with_provider(provider: str, phone: str, code: str) -> None:
+    if provider == "telegram":
+        await _send_via_telegram(phone, code)
+        return
+    message = _compose_message(phone, code)
     if provider == "bytehand":
         await _send_via_bytehand(phone, message)
         return
@@ -309,24 +352,34 @@ async def _send_with_provider(provider: str, phone: str, message: str) -> None:
     raise SMSDeliveryError(f"Неподдерживаемый SMS_PROVIDER: {provider}")
 
 
-async def _dispatch_code(phone: str, code: str, *, provider_override: str | None = None) -> None:
+async def _dispatch_code(phone: str, code: str, *, provider_override: str | None = None) -> str:
+    """Отправляет код по цепочке провайдеров и возвращает имя сработавшего."""
     provider = (provider_override or _get_primary_provider() or "stub").strip().lower()
     if provider == "stub":
         if settings.APP_ENV.strip().lower() == "production":
             raise SMSDeliveryError("Stub SMS отключен в production")
         logger.info("SMS stub for %s: %s", phone, code)
-        return
+        return "stub"
 
-    message = _compose_message(phone, code)
-    try:
-        await _send_with_provider(provider, phone, message)
-        return
-    except SMSDeliveryError:
-        fallback_provider = _get_fallback_provider()
-        if not fallback_provider or fallback_provider == provider:
-            raise
-        logger.warning("SMS provider %s failed for %s, trying fallback %s", provider, phone, fallback_provider)
-        await _send_with_provider(fallback_provider, phone, message)
+    chain = _provider_chain(provider)
+    # Повторный запрос: код через прошлый канал, видимо, не дошел — начинаем со следующего.
+    previous = await _store_get(_channel_key(phone))
+    if previous in chain and len(chain) > 1:
+        index = chain.index(previous)
+        chain = chain[index + 1:] + chain[:index + 1]
+
+    last_error: SMSDeliveryError | None = None
+    for current in chain:
+        try:
+            await _send_with_provider(current, phone, code)
+        except SMSDeliveryError as exc:
+            logger.warning("SMS provider %s failed for %s: %s", current, phone, exc)
+            last_error = exc
+            continue
+        await _store_setex(_channel_key(phone), settings.SMS_CODE_TTL_SECONDS, current)
+        return current
+    assert last_error is not None
+    raise last_error
 
 
 async def issue_one_time_code(phone: str) -> str:
@@ -356,19 +409,25 @@ async def force_issue_one_time_code(phone: str) -> str:
     return code
 
 
-async def send_code(phone: str, *, provider_override: str | None = None) -> str:
-    code_key = _code_key(phone)
-    cooldown_key = _cooldown_key(phone)
-    attempts_key = _attempts_key(phone)
+async def _issue_and_dispatch(phone: str, *, provider_override: str | None = None) -> tuple[str, str]:
     code = await issue_one_time_code(phone)
-
     try:
-        await _dispatch_code(phone, code, provider_override=provider_override)
+        channel = await _dispatch_code(phone, code, provider_override=provider_override)
     except Exception:
-        await _store_delete(code_key, cooldown_key, attempts_key)
+        await _store_delete(_code_key(phone), _cooldown_key(phone), _attempts_key(phone))
         raise
+    return code, channel
 
+
+async def send_code(phone: str, *, provider_override: str | None = None) -> str:
+    code, _ = await _issue_and_dispatch(phone, provider_override=provider_override)
     return code
+
+
+async def deliver_code(phone: str) -> str:
+    """Выпускает код, отправляет его клиенту и возвращает канал доставки (telegram, bytehand, ...)."""
+    _, channel = await _issue_and_dispatch(phone)
+    return channel
 
 
 async def verify_code(phone: str, code: str, *, max_attempts: int | None = None) -> VerifyCodeResult:
@@ -392,7 +451,9 @@ async def verify_code(phone: str, code: str, *, max_attempts: int | None = None)
 
     remaining_attempts = max(0, max_attempts - current_attempts)
     if remaining_attempts == 0:
-        await _store_delete(code_key, cooldown_key, attempts_key)
+        # Кулдаун не сбрасываем: иначе после блокировки сразу можно запросить новый код
+        # и перебирать 4-значный код циклами «отправка → 2 попытки» без ограничений.
+        await _store_delete(code_key, attempts_key)
         return VerifyCodeResult(ok=False, remaining_attempts=0, locked=True)
     return VerifyCodeResult(ok=False, remaining_attempts=remaining_attempts, locked=False)
 

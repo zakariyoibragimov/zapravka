@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
-from app.db.models import BonusExpiry, Client, FuelSale, Location, ReceiptCancellation, Transaction, TransactionType
+from app.db.models import ActionLog, BonusExpiry, Client, FuelSale, Location, ReceiptCancellation, Transaction, TransactionType
 from app.services.cashier_auth import verify_password
 from tests.test_api_cash import _cashier_headers
 
@@ -489,3 +489,189 @@ async def test_mobile_client_card_sums_bonus_expiry_for_same_nearest_date(client
     assert payload["bonus_balance"] == "50.00"
     assert payload["summary"]["nearest_expiry_remaining"] == "50.00"
     assert len(payload["bonus_expiry"]) == 2
+
+async def _mobile_token(client: AsyncClient, phone: str) -> str:
+    code = await _request_mobile_code(client, phone)
+    verify_resp = await client.post("/api/mobile/auth/verify", json={"phone": phone, "code": code})
+    assert verify_resp.status_code == 200
+    return verify_resp.json()["access_token"]
+
+
+async def test_mobile_delete_account_anonymizes_client_and_frees_phone(client: AsyncClient, db_session: AsyncSession):
+    token = await _mobile_token(client, "9991234590")
+    headers = {"Authorization": f"Bearer {token}"}
+    patch_resp = await client.patch(
+        "/api/mobile/profile",
+        headers=headers,
+        json={"first_name": "Иван", "last_name": "Петров", "birth_date": "1990-01-01"},
+    )
+    assert patch_resp.status_code == 200
+
+    client_row = (await db_session.execute(select(Client).where(Client.phone == "+79991234590"))).scalar_one()
+    client_row.bonus_balance = Decimal("150.50")
+    db_session.add(BonusExpiry(
+        client_id=client_row.id,
+        bonus_amount=Decimal("150.50"),
+        remaining=Decimal("150.50"),
+        expiry_date=date.today() + timedelta(days=30),
+    ))
+    await db_session.commit()
+    client_id = client_row.id
+
+    no_confirm = await client.request("DELETE", "/api/mobile/account", headers=headers, json={})
+    assert no_confirm.status_code == 400
+
+    delete_resp = await client.request("DELETE", "/api/mobile/account", headers=headers, json={"confirm": True})
+    assert delete_resp.status_code == 200
+
+    db_session.expire_all()
+    deleted = await db_session.get(Client, client_id)
+    assert deleted.phone == f"deleted-{client_id}"
+    assert deleted.first_name is None and deleted.last_name is None and deleted.name is None
+    assert deleted.birth_date is None and deleted.password_hash is None
+    assert deleted.bonus_balance == Decimal("0")
+    expiry = (await db_session.execute(select(BonusExpiry).where(BonusExpiry.client_id == client_id))).scalar_one()
+    assert expiry.remaining == Decimal("0")
+
+    # Номер телефона не остаётся и в журнале действий (обещание страницы удаления аккаунта)
+    logs = (await db_session.execute(select(ActionLog))).scalars().all()
+    assert logs, "вход по коду должен был оставить записи в журнале"
+    assert all("9991234590" not in (log.actor_name or "") + (log.details or "") for log in logs)
+
+    # Старый токен больше не работает, приложение должно разлогиниться
+    profile_resp = await client.get("/api/mobile/profile", headers=headers)
+    assert profile_resp.status_code == 401
+
+    # Номер освобождён: с ним можно зарегистрироваться заново как новый клиент
+    new_token = await _mobile_token(client, "9991234590")
+    new_profile = await client.get("/api/mobile/profile", headers={"Authorization": f"Bearer {new_token}"})
+    assert new_profile.status_code == 200
+    assert new_profile.json()["id"] != client_id
+    assert new_profile.json()["bonus_balance"] in ("0", "0.00")
+
+
+async def test_mobile_delete_account_requires_password_when_set(client: AsyncClient):
+    token = await _mobile_token(client, "9991234591")
+    headers = {"Authorization": f"Bearer {token}"}
+    set_resp = await client.post("/api/mobile/auth/set-password", headers=headers, json={"password": "secret123"})
+    assert set_resp.status_code == 200
+
+    wrong = await client.request(
+        "DELETE", "/api/mobile/account", headers=headers, json={"confirm": True, "password": "wrong-pass"}
+    )
+    assert wrong.status_code == 403
+
+    ok = await client.request(
+        "DELETE", "/api/mobile/account", headers=headers, json={"confirm": True, "password": "secret123"}
+    )
+    assert ok.status_code == 200
+
+
+async def test_account_deletion_page_is_public(client: AsyncClient):
+    resp = await client.get("/account-deletion")
+    assert resp.status_code == 200
+    assert "Удалить аккаунт" in resp.text
+
+
+def _capture_sent_codes(monkeypatch) -> dict[str, str]:
+    from app.services import sms as sms_service
+
+    sent: dict[str, str] = {}
+
+    async def fake_send(provider: str, phone: str, code: str) -> None:
+        sent[phone] = code
+
+    monkeypatch.setattr(settings, "MOBILE_AUTH_SEND_CODE", True)
+    monkeypatch.setattr(settings, "SMS_PROVIDER", "telegram")
+    monkeypatch.setattr(sms_service, "_send_with_provider", fake_send)
+    return sent
+
+
+@pytest.mark.parametrize(
+    ("input_phone", "expected_phone"),
+    [
+        ("9991234567", "+79991234567"),
+        ("901234567", "+992901234567"),
+    ],
+)
+async def test_mobile_send_code_delivers_code_without_exposing_it(
+    client: AsyncClient, monkeypatch, input_phone: str, expected_phone: str
+):
+    sent = _capture_sent_codes(monkeypatch)
+
+    send_resp = await client.post("/api/mobile/auth/send-code", json={"phone": input_phone})
+
+    assert send_resp.status_code == 200
+    body = send_resp.json()
+    assert "code" not in body
+    assert body["channel"] == "telegram"
+    verify_resp = await client.post(
+        "/api/mobile/auth/verify",
+        json={"phone": input_phone, "code": sent[expected_phone]},
+    )
+    assert verify_resp.status_code == 200
+    assert verify_resp.json()["access_token"]
+
+
+async def test_mobile_send_code_respects_resend_cooldown(client: AsyncClient, monkeypatch):
+    _capture_sent_codes(monkeypatch)
+
+    first_resp = await client.post("/api/mobile/auth/send-code", json={"phone": "9991234531"})
+    second_resp = await client.post("/api/mobile/auth/send-code", json={"phone": "9991234531"})
+
+    assert first_resp.status_code == 200
+    assert second_resp.status_code == 429
+    assert "Retry-After" in second_resp.headers
+
+
+async def test_mobile_send_code_reports_delivery_failure(client: AsyncClient, monkeypatch):
+    from app.services import sms as sms_service
+
+    async def failing_send(provider: str, phone: str, code: str) -> None:
+        raise sms_service.SMSDeliveryError("down")
+
+    monkeypatch.setattr(settings, "MOBILE_AUTH_SEND_CODE", True)
+    monkeypatch.setattr(settings, "SMS_PROVIDER", "telegram")
+    monkeypatch.setattr(sms_service, "_send_with_provider", failing_send)
+
+    resp = await client.post("/api/mobile/auth/send-code", json={"phone": "9991234532"})
+
+    assert resp.status_code == 502
+    # Неудачная отправка не должна блокировать повторную попытку
+    assert await sms_service._store_ttl(sms_service._cooldown_key("+79991234532")) <= 0
+
+
+async def test_mobile_password_reset_code_is_delivered(client: AsyncClient, monkeypatch):
+    from app.services import sms as sms_service
+
+    sent = _capture_sent_codes(monkeypatch)
+    await client.post("/api/mobile/auth/send-code", json={"phone": "9991234533"})
+    verify_resp = await client.post(
+        "/api/mobile/auth/verify",
+        json={"phone": "9991234533", "code": sent["+79991234533"]},
+    )
+    await client.post(
+        "/api/mobile/auth/set-password",
+        headers={"Authorization": f"Bearer {verify_resp.json()['access_token']}"},
+        json={"password": "secret123"},
+    )
+    await sms_service._store_delete(sms_service._cooldown_key("+79991234533"))
+
+    reset_request = await client.post("/api/mobile/auth/request-password-reset", json={"phone": "9991234533"})
+
+    assert reset_request.status_code == 200
+    assert "code" not in reset_request.json()
+    reset_resp = await client.post(
+        "/api/mobile/auth/reset-password",
+        json={"phone": "9991234533", "code": sent["+79991234533"], "password": "newsecret123"},
+    )
+    assert reset_resp.status_code == 200
+
+
+async def test_mobile_app_config_reports_code_delivery(client: AsyncClient, monkeypatch):
+    resp = await client.get("/api/mobile/app-config")
+    assert resp.json()["code_delivery"] == "cashier"
+
+    monkeypatch.setattr(settings, "MOBILE_AUTH_SEND_CODE", True)
+    resp = await client.get("/api/mobile/app-config")
+    assert resp.json()["code_delivery"] == "send"

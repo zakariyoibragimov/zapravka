@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Правила бонусов — АЗС Бонус{% endblock %}
+{% block title %}Правила бонусов — RAVIL{% endblock %}
 
 {% block head %}
 <style>
@@ -327,7 +327,7 @@ let allRules = [];
 document.addEventListener('DOMContentLoaded', () => {
   applyRulesLocale();
   loadRules();
-  document.getElementById('mActiveFrom').value = new Date().toISOString().slice(0,10);
+  document.getElementById('mActiveFrom').value = appI18n.stationDate();
   document.getElementById('mAccrualType').addEventListener('change', updateTypeUI);
   document.getElementById('mAccrualValue').addEventListener('input', updatePreview);
   document.getElementById('mMinPurchase').addEventListener('input', updatePreview);
@@ -376,7 +376,7 @@ function emptyState(label) {
 
 // ── Карточка одного правила ────────────────────────────────────────────────
 function ruleCard(r) {
-  const today = new Date().toISOString().slice(0,10);
+  const today = appI18n.stationDate();
   const from  = r.active_from;
   const to    = r.active_to;
 
@@ -522,7 +522,7 @@ function openAddModal() {
     `<i class="bi bi-check-lg me-1"></i>${rulesText('addRule')}`;
   document.getElementById('editRuleId').value = '';
   document.getElementById('ruleForm').reset();
-  document.getElementById('mActiveFrom').value = new Date().toISOString().slice(0,10);
+  document.getElementById('mActiveFrom').value = appI18n.stationDate();
   document.getElementById('locFuelRadio').checked = true;
   updateTypeUI();
   new bootstrap.Modal(document.getElementById('ruleModal')).show();

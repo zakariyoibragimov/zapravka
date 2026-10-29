@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{% block title %}АЗС Бонус{% endblock %}</title>
+  <title>{% block title %}RAVIL{% endblock %}</title>
+  <link rel="icon" href="/static/icons/ravil-icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <style>
@@ -37,14 +38,13 @@
       border-bottom: 1px solid rgba(255,255,255,.08);
       margin-bottom: .5rem;
     }
-    .sidebar-brand .brand-icon {
+    .sidebar-brand .brand-logo {
       width: 36px; height: 36px;
-      background: var(--accent);
       border-radius: 10px;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 1.1rem;
       flex-shrink: 0;
+      display: block;
     }
+    .sidebar-brand span { letter-spacing: .08em; }
     .sidebar .nav-link {
       color: #8b95a1;
       border-radius: 8px;
@@ -56,7 +56,7 @@
       font-size: .92rem;
       margin: 1px 8px;
     }
-    .sidebar .nav-link:hover { color: #fff; background: rgba(255,255,255,.07); }
+    .sidebar .nav-link:hover { color: #6e1616; background: rgba(255,255,255,.07); }
     .sidebar .nav-link.active { color: #fff; background: var(--accent); }
     .sidebar .nav-link i { font-size: 1rem; width: 18px; text-align: center; }
     .sidebar-section {
@@ -80,6 +80,29 @@
 
     /* Toast */
     #toast-container { z-index: 1090; }
+
+    /* Увеличение фото клиента при наведении (касса, админка) */
+    [data-photo-zoom] { cursor: zoom-in; }
+    .photo-zoom-preview {
+      position: fixed;
+      z-index: 2000;
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      overflow: hidden;
+      pointer-events: none;
+      background: #dbe7ff;
+      border: 3px solid #fff;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, .28);
+      opacity: 0;
+      transform: scale(var(--photo-zoom-from, .4));
+      transition: transform .16s ease-out, opacity .16s ease-out;
+    }
+    .photo-zoom-preview.show { opacity: 1; transform: scale(1); }
+    .photo-zoom-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    @media (prefers-reduced-motion: reduce) {
+      .photo-zoom-preview { transition: none; }
+    }
   </style>
   {% block head %}{% endblock %}
 </head>
@@ -87,14 +110,14 @@
 <div class="d-flex">
   <nav class="sidebar d-flex flex-column">
     <a href="/" class="sidebar-brand">
-      <span class="brand-icon"><i class="bi bi-fuel-pump-fill text-white"></i></span>
-      <span data-i18n="brand_name">АЗС Бонус</span>
+      <img class="brand-logo" src="/static/icons/ravil-icon.svg" alt="">
+      <span data-i18n="brand_name">RAVIL</span>
     </a>
     <div class="sidebar-section" data-i18n="sidebar_main">Основное</div>
     <ul class="nav flex-column">
       <li class="nav-item">
         <a href="/cashier" class="nav-link" data-path="/cashier">
-          <i class="bi bi-cash-register"></i> <span data-i18n="nav_cashier">Касса</span>
+          <i class="bi bi-cash-stack"></i> <span data-i18n="nav_cashier">Касса</span>
         </a>
       </li>
       <li class="nav-item">
@@ -131,6 +154,48 @@
         <li class="nav-item">
           <a href="/admin/cashiers" class="nav-link" data-path="/admin/cashiers">
             <i class="bi bi-person-badge"></i> <span data-i18n="nav_cashiers">Кассиры</span>
+          </a>
+        </li>
+        <li class="nav-item">
+          <a href="/admin/venue" class="nav-link" data-path="/admin/venue">
+            <i class="bi bi-droplet-half"></i> <span data-i18n="nav_venue">Мойка и магазин</span>
+          </a>
+        </li>
+        <li class="nav-item">
+          <a href="/admin/shop" class="nav-link" data-path="/admin/shop">
+            <i class="bi bi-shop"></i> <span data-i18n="nav_shop">Магазин</span>
+          </a>
+        </li>
+        <li class="nav-item">
+          <a href="/admin/shop-orders" class="nav-link" data-path="/admin/shop-orders">
+            <i class="bi bi-bag-check"></i> <span data-i18n="nav_shop_orders">Заказы</span>
+            <span class="badge rounded-pill text-bg-danger ms-1" id="navOrdersBadge" hidden></span>
+          </a>
+        </li>
+        <li class="nav-item">
+          <a href="/admin/shop-report" class="nav-link" data-path="/admin/shop-report">
+            <i class="bi bi-graph-up-arrow"></i> <span data-i18n="nav_shop_report">Отчёт магазина</span>
+          </a>
+        </li>
+        <li class="nav-item">
+          <a href="/admin/loyalty" class="nav-link" data-path="/admin/loyalty">
+            <i class="bi bi-gift"></i> <span data-i18n="nav_loyalty">Бонусные акции</span>
+          </a>
+        </li>
+        <li class="nav-item">
+          <a href="/admin/wash-bookings" class="nav-link" data-path="/admin/wash-bookings">
+            <i class="bi bi-calendar-check"></i> <span data-i18n="nav_wash_bookings">Записи на мойку</span>
+          </a>
+        </li>
+        <li class="nav-item">
+          <a href="/admin/showcase" class="nav-link" data-path="/admin/showcase">
+            <i class="bi bi-images"></i> <span data-i18n="nav_showcase">Витрина</span>
+          </a>
+        </li>
+        <li class="nav-item">
+          <a href="/admin/storage" class="nav-link" data-path="/admin/storage">
+            <i class="bi bi-hdd"></i> <span data-i18n="nav_storage">Хранилище</span>
+            <span class="badge rounded-pill text-bg-danger ms-1" id="navStorageBadge" hidden>!</span>
           </a>
         </li>
       </ul>
@@ -225,7 +290,7 @@
   let uiPreferenceScopeOverride = null;
   const APP_I18N = {
     ru: {
-      brand_name: 'АЗС Бонус',
+      brand_name: 'RAVIL',
       sidebar_main: 'Основное',
       sidebar_settings: 'Настройки',
       nav_cashier: 'Касса',
@@ -235,6 +300,9 @@
       nav_dashboard: 'Дашборд',
       nav_rules: 'Правила',
       nav_cashiers: 'Кассиры',
+      nav_showcase: 'Витрина',
+      wash_label: 'Мойка', wash_free: 'Свободно', wash_queue: 'Очередь', wash_closed: 'Закрыто', wash_minutes: 'мин', wash_saved: 'Статус мойки обновлён на сайте', bk_button: 'Заявки', bk_title: 'Заявки на мойку', bk_new: 'Новые заявки', bk_confirmed: 'Подтверждённые записи', bk_empty_new: 'Новых заявок нет', bk_empty_confirmed: 'Подтверждённых записей нет', bk_confirm: 'Подтвердить', bk_busy: 'Занято', bk_done: 'Выполнено', bk_cancel_record: 'Отменить', bk_note_prompt: 'Комментарий клиенту (например, когда свободно). Можно оставить пустым:', bk_new_toast: 'Новая заявка на мойку', bk_saved: 'Ответ отправлен клиенту', bk_received: 'Получена', bk_by: 'Обработал', bk_done_today: 'Сегодня выполнено', bk_cancelled_title: 'Отменённые', bk_tab_today: 'Сегодня', bk_schedule: 'Расписание дня', bk_bay: 'Пост', bk_new_lane: 'Новые заявки', bk_legend_confirmed: 'Подтверждено', bk_legend_pending: 'Новая заявка', bk_legend_done: 'Выполнено', bk_legend_now: 'Сейчас', bk_tab_tomorrow: 'Завтра', bk_tab_all: 'Все', bk_search: 'Телефон, имя, машина', bk_conflict_blocked: 'Время уже занято подтверждённой записью — ответьте «Занято»', bk_conflict_with: 'Пересекается с заявкой', bk_free_at: 'Свободно в {t}', bk_no_free: 'На этот день свободного времени нет — выберите другой день', bk_bonus_done: 'Мойка выполнена. Клиенту начислено бонусов', bk_bonus_short: 'бон.', bk_empty_cancelled: 'Отменённых записей нет', bk_cancelled_by_client: 'Клиент отменил', bk_rejected_by: 'Отказ', bk_client_cancelled_toast: 'Клиент отменил запись', bk_note_label: 'Комментарий клиенту (необязательно)', bk_note_placeholder: 'Например: свободно после 16:00', bk_send_busy: 'Отправить «Занято»', bk_send_cancel: 'Отменить запись', bk_quick_30: 'Свободно через 30 минут', bk_quick_hour: 'Свободно через час', bk_quick_other: 'Выберите, пожалуйста, другое время', bk_empty_done: 'Пока ничего не выполнено', nav_wash_bookings: 'Записи на мойку', nav_loyalty: 'Бонусные акции', nav_shop: 'Магазин', nav_shop_orders: 'Заказы', nav_storage: 'Хранилище', nav_shop_report: 'Отчёт магазина',
+      nav_venue: 'Мойка и магазин',
       admin_login_open: 'Вход администратора',
       admin_logout: 'Выход из админки',
       role_admin: 'Администратор',
@@ -278,6 +346,10 @@
       period_label: 'Период',
       no_data_period: 'Нет данных за период',
       records_count: 'Записей',
+      pager_shown: 'Показано {from}–{to} из {total}',
+      pager_prev: 'Назад',
+      pager_next: 'Вперёд',
+      pager_page_size: 'Строк на странице',
       total: 'Итого',
       sales: 'Продаж',
       liters: 'Литров',
@@ -422,7 +494,7 @@
       dashboard_news_delete_error: 'Не удалось удалить новость'
     },
     en: {
-      brand_name: 'AZS Bonus',
+      brand_name: 'RAVIL',
       sidebar_main: 'Main',
       sidebar_settings: 'Settings',
       nav_cashier: 'Cash Desk',
@@ -432,6 +504,9 @@
       nav_dashboard: 'Dashboard',
       nav_rules: 'Rules',
       nav_cashiers: 'Cashiers',
+      nav_showcase: 'Showcase',
+      wash_label: 'Car wash', wash_free: 'Free', wash_queue: 'Queue', wash_closed: 'Closed', wash_minutes: 'min', wash_saved: 'Car wash status updated on the website', bk_button: 'Requests', bk_title: 'Car wash requests', bk_new: 'New requests', bk_confirmed: 'Confirmed bookings', bk_empty_new: 'No new requests', bk_empty_confirmed: 'No confirmed bookings', bk_confirm: 'Confirm', bk_busy: 'Busy', bk_done: 'Done', bk_cancel_record: 'Cancel', bk_note_prompt: 'Note for the client (e.g. when it is free). May be left empty:', bk_new_toast: 'New car wash request', bk_saved: 'Reply sent to the client', bk_received: 'Received', bk_by: 'Handled by', bk_done_today: 'Done today', bk_cancelled_title: 'Cancelled', bk_tab_today: 'Today', bk_schedule: 'Day schedule', bk_bay: 'Bay', bk_new_lane: 'New requests', bk_legend_confirmed: 'Confirmed', bk_legend_pending: 'New request', bk_legend_done: 'Done', bk_legend_now: 'Now', bk_tab_tomorrow: 'Tomorrow', bk_tab_all: 'All', bk_search: 'Phone, name, car', bk_conflict_blocked: 'This time is already taken by a confirmed booking — answer “Busy”', bk_conflict_with: 'Overlaps with request', bk_free_at: 'Free at {t}', bk_no_free: 'No free time left this day — please choose another day', bk_bonus_done: 'Car wash done. Bonuses credited to the client', bk_bonus_short: 'bon.', bk_empty_cancelled: 'No cancelled bookings', bk_cancelled_by_client: 'Cancelled by client', bk_rejected_by: 'Declined', bk_client_cancelled_toast: 'Client cancelled a booking', bk_note_label: 'Note for the client (optional)', bk_note_placeholder: 'E.g. free after 16:00', bk_send_busy: 'Send “Busy”', bk_send_cancel: 'Cancel booking', bk_quick_30: 'Free in 30 minutes', bk_quick_hour: 'Free in an hour', bk_quick_other: 'Please choose another time', bk_empty_done: 'Nothing done yet', nav_wash_bookings: 'Car wash bookings', nav_loyalty: 'Bonus promotions', nav_shop: 'Shop', nav_shop_orders: 'Orders', nav_storage: 'Storage', nav_shop_report: 'Shop report',
+      nav_venue: 'Car wash & shop',
       admin_login_open: 'Admin Login',
       admin_logout: 'Logout from Admin',
       role_admin: 'Administrator',
@@ -475,6 +550,10 @@
       period_label: 'Period',
       no_data_period: 'No data for the selected period',
       records_count: 'Records',
+      pager_shown: 'Showing {from}–{to} of {total}',
+      pager_prev: 'Previous',
+      pager_next: 'Next',
+      pager_page_size: 'Rows per page',
       total: 'Total',
       sales: 'Sales',
       liters: 'Liters',
@@ -619,7 +698,7 @@
       dashboard_news_delete_error: 'Failed to delete the news'
     },
     tg: {
-      brand_name: 'АЗС Бонус',
+      brand_name: 'RAVIL',
       sidebar_main: 'Асосӣ',
       sidebar_settings: 'Танзимот',
       nav_cashier: 'Хазина',
@@ -629,6 +708,9 @@
       nav_dashboard: 'Панел',
       nav_rules: 'Қоидаҳо',
       nav_cashiers: 'Хазинадорон',
+      nav_showcase: 'Витрина',
+      wash_label: 'Мошиншӯӣ', wash_free: 'Озод', wash_queue: 'Навбат', wash_closed: 'Пӯшида', wash_minutes: 'дақ', wash_saved: 'Ҳолати мошиншӯӣ дар сайт нав шуд', bk_button: 'Дархостҳо', bk_title: 'Дархостҳо ба мошиншӯӣ', bk_new: 'Дархостҳои нав', bk_confirmed: 'Сабтҳои тасдиқшуда', bk_empty_new: 'Дархости нав нест', bk_empty_confirmed: 'Сабти тасдиқшуда нест', bk_confirm: 'Тасдиқ', bk_busy: 'Банд', bk_done: 'Иҷро шуд', bk_cancel_record: 'Бекор', bk_note_prompt: 'Шарҳ барои мизоҷ (масалан, кай озод аст). Метавонед холӣ гузоред:', bk_new_toast: 'Дархости нав ба мошиншӯӣ', bk_saved: 'Ҷавоб ба мизоҷ фиристода шуд', bk_received: 'Гирифта шуд', bk_by: 'Коркард кард', bk_done_today: 'Имрӯз иҷро шуд', bk_cancelled_title: 'Бекоршуда', bk_tab_today: 'Имрӯз', bk_schedule: 'Ҷадвали рӯз', bk_bay: 'Пост', bk_new_lane: 'Дархостҳои нав', bk_legend_confirmed: 'Тасдиқшуда', bk_legend_pending: 'Дархости нав', bk_legend_done: 'Иҷрошуда', bk_legend_now: 'Ҳозир', bk_tab_tomorrow: 'Пагоҳ', bk_tab_all: 'Ҳама', bk_search: 'Телефон, ном, мошин', bk_conflict_blocked: 'Ин вақт бо сабти тасдиқшуда банд аст — «Банд» ҷавоб диҳед', bk_conflict_with: 'Бо дархост мувофиқ меояд', bk_free_at: 'Озод соати {t}', bk_no_free: 'Дар ин рӯз вақти озод нест — рӯзи дигарро интихоб кунед', bk_bonus_done: 'Мошиншӯӣ иҷро шуд. Ба мизоҷ бонус ҳисоб шуд', bk_bonus_short: 'бон.', bk_empty_cancelled: 'Сабти бекоршуда нест', bk_cancelled_by_client: 'Мизоҷ бекор кард', bk_rejected_by: 'Рад', bk_client_cancelled_toast: 'Мизоҷ сабтро бекор кард', bk_note_label: 'Шарҳ барои мизоҷ (ихтиёрӣ)', bk_note_placeholder: 'Масалан: баъд аз 16:00 озод', bk_send_busy: 'Фиристодани «Банд»', bk_send_cancel: 'Бекор кардани сабт', bk_quick_30: 'Баъд аз 30 дақиқа озод', bk_quick_hour: 'Баъд аз як соат озод', bk_quick_other: 'Лутфан вақти дигарро интихоб кунед', bk_empty_done: 'Ҳоло чизе иҷро нашудааст', nav_wash_bookings: 'Сабтҳо ба мошиншӯӣ', nav_loyalty: 'Аксияҳои бонусӣ', nav_shop: 'Мағоза', nav_shop_orders: 'Фармоишҳо', nav_storage: 'Захира', nav_shop_report: 'Ҳисоботи мағоза',
+      nav_venue: 'Мойка и магазин',
       admin_login_open: 'Вуруди админ',
       admin_logout: 'Баромад аз админка',
       role_admin: 'Мудир',
@@ -672,6 +754,10 @@
       period_label: 'Давра',
       no_data_period: 'Барои ин давра маълумот нест',
       records_count: 'Сабтҳо',
+      pager_shown: 'Нишон дода шуд {from}–{to} аз {total}',
+      pager_prev: 'Пеш',
+      pager_next: 'Баъд',
+      pager_page_size: 'Сатрҳо дар саҳифа',
       total: 'Ҷамъ',
       sales: 'Фурӯш',
       liters: 'Литр',
@@ -933,6 +1019,16 @@
     });
   }
 
+  // Дата YYYY-MM-DD по времени АЗС (Душанбе), со сдвигом на shiftDays дней
+  function stationDate(value = new Date(), shiftDays = 0) {
+    const date = value instanceof Date ? new Date(value) : new Date(value);
+    date.setTime(date.getTime() + shiftDays * 86400000);
+    const parts = new Intl.DateTimeFormat('en-CA', { timeZone: APP_TIMEZONE, year: 'numeric', month: '2-digit', day: '2-digit' })
+      .formatToParts(date)
+      .reduce((acc, part) => ({ ...acc, [part.type]: part.value }), {});
+    return `${parts.year}-${parts.month}-${parts.day}`;
+  }
+
   function formatTime(value, options = {}) {
     const date = value instanceof Date ? value : new Date(value);
     if (Number.isNaN(date.getTime())) return '';
@@ -990,6 +1086,8 @@
     formatPricePerLiter,
     formatDateTime,
     formatTime,
+    stationDate,
+    timeZone: APP_TIMEZONE,
     getCurrentLanguage,
     getCurrentCurrency,
     getCurrentLocale,
@@ -1010,6 +1108,30 @@
   });
 
   // Global toast helper
+  // Счётчик новых заказов магазина в меню администратора
+  (function () {
+    const badge = document.getElementById('navOrdersBadge');
+    if (!badge) return;
+    const refresh = () => {
+      if (document.hidden) return;
+      fetch('/api/admin/shop/orders/summary', { credentials: 'include' }).then((r) => r.ok ? r.json() : null).then((s) => {
+        if (!s) return;
+        const count = (s.new || 0) + (s.payment_to_check || 0);
+        badge.hidden = !count;
+        badge.textContent = count;
+      }).catch(() => {});
+    };
+    refresh();
+    setInterval(refresh, 60000);
+  })();
+  // Мало места на диске — красный «!» у пункта «Хранилище»
+  (function () {
+    const badge = document.getElementById('navStorageBadge');
+    if (!badge) return;
+    fetch('/api/admin/storage', { credentials: 'include' }).then((r) => r.ok ? r.json() : null)
+      .then((s) => { badge.hidden = !(s && s.disk && s.disk.low); }).catch(() => {});
+  })();
+
   function showToast(msg, type = 'success') {
     const icons = {success: 'check-circle-fill', danger: 'x-circle-fill', warning: 'exclamation-triangle-fill', info: 'info-circle-fill'};
     const id = 'toast-' + Date.now();
@@ -1171,6 +1293,57 @@
     }
 
     refreshUiPreferences(false);
+  })();
+</script>
+<script>
+  // Аватар с атрибутом data-photo-zoom="<url>" при наведении показывает фото крупнее.
+  // Превью — отдельный fixed-элемент, чтобы его не обрезали таблицы с прокруткой.
+  (() => {
+    const SIZE = 120;
+    const MARGIN = 8;
+    let preview = null;
+    let current = null;
+
+    function ensurePreview() {
+      if (preview) return preview;
+      preview = document.createElement('div');
+      preview.className = 'photo-zoom-preview';
+      preview.setAttribute('aria-hidden', 'true');
+      preview.appendChild(document.createElement('img'));
+      document.body.appendChild(preview);
+      return preview;
+    }
+
+    function show(element) {
+      const src = element.dataset.photoZoom;
+      if (!src) return;
+      const box = ensurePreview();
+      box.querySelector('img').src = src;
+      const rect = element.getBoundingClientRect();
+      const left = Math.min(Math.max(rect.left + rect.width / 2 - SIZE / 2, MARGIN), window.innerWidth - SIZE - MARGIN);
+      const top = Math.min(Math.max(rect.top + rect.height / 2 - SIZE / 2, MARGIN), window.innerHeight - SIZE - MARGIN);
+      box.style.left = `${left}px`;
+      box.style.top = `${top}px`;
+      box.style.setProperty('--photo-zoom-from', String(Math.max(rect.width / SIZE, .2)));
+      box.classList.remove('show');
+      void box.offsetWidth;
+      box.classList.add('show');
+    }
+
+    function hide() {
+      current = null;
+      if (preview) preview.classList.remove('show');
+    }
+
+    document.addEventListener('mouseover', (event) => {
+      const element = event.target.closest('[data-photo-zoom]');
+      if (element === current) return;
+      current = element;
+      if (element) show(element);
+      else hide();
+    });
+    document.addEventListener('mouseleave', hide);
+    window.addEventListener('scroll', hide, { passive: true, capture: true });
   })();
 </script>
 {% block scripts %}{% endblock %}

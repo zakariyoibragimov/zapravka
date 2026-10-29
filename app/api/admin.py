@@ -1,12 +1,13 @@
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 import re
 from typing import Optional
 
 from dateutil.relativedelta import relativedelta
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy import and_, not_, select
 from sqlalchemy.exc import IntegrityError
@@ -23,12 +24,74 @@ from app.db.models import (
     FuelSale,
     Location,
     NewsItem,
+    ShopPromo,
     Transaction,
+    WashService,
 )
 from app.db.session import get_db
 from app.services.action_logs import log_action
 from app.services.admin_auth import require_admin
-from app.services.app_settings import BONUS_EXPIRY_MONTHS_KEY, get_bonus_expiry_months, get_setting_entry, set_setting
+from app.services.venue import (
+    VenueError,
+    get_booking_enabled,
+    get_hours,
+    get_wash_status,
+    set_hours,
+    set_wash_status,
+    shop_promo_payload,
+    wash_service_payload,
+)
+from app.utils.datetime import to_local_datetime
+from app.services.wash_bookings import BookingError, get_wash_bays, search_bookings, set_booking_enabled, set_wash_bays
+from app.services.contacts import ContactError, get_admin_phone, set_admin_phone
+from app.services.wash_bonus import WashBonusError, get_wash_bonus_config, set_wash_bonus_config
+from app.services.loyalty import LoyaltyError, get_loyalty_config, loyalty_stats, set_birthday_config, set_referral_config
+from app.db.models import ShopCategory, ShopProduct
+from app.services.shop_orders import (
+    OrderError,
+    admin_update as admin_order_update,
+    get_orders_config,
+    get_receipt,
+    order_payload,
+    orders_summary,
+    search_orders,
+    set_orders_config,
+)
+from app.services.shop import (
+    MAX_UPLOAD_BYTES as SHOP_MAX_UPLOAD_BYTES,
+    ShopError,
+    category_payload,
+    check_category_exists,
+    delete_product,
+    delete_product_photo,
+    get_category,
+    get_product,
+    get_shop_enabled,
+    list_categories,
+    list_products,
+    product_payload,
+    save_product_photo,
+    set_shop_enabled,
+    shop_bonus_percent,
+)
+from app.services.showcase import (
+    MAX_UPLOAD_BYTES,
+    SHOWCASE_SLOTS,
+    ShowcaseError,
+    delete_showcase_photo,
+    get_showcase_photos,
+    save_showcase_photo,
+)
+from app.services.app_settings import (
+    BONUS_EXPIRY_MONTHS_KEY,
+    CURRENCY_KEY,
+    SUPPORTED_CURRENCIES,
+    get_app_currency,
+    get_bonus_expiry_months,
+    get_setting_entry,
+    normalize_currency,
+    set_setting,
+)
 from app.services.cashier_auth import hash_password
 from app.services.suspicious_activity import build_suspicious_activity_alerts
 from app.services.transactions import cancel_receipt
@@ -43,6 +106,10 @@ def _admin_actor_name() -> str:
 
 class BonusExpirySettingsIn(BaseModel):
     months: int = Field(ge=1, le=60)
+
+
+class CurrencySettingsIn(BaseModel):
+    currency: str = Field(min_length=3, max_length=3)
 
 
 class CancelReceiptRequest(BaseModel):
@@ -259,6 +326,34 @@ async def update_bonus_expiry_settings(body: BonusExpirySettingsIn, db: AsyncSes
     await db.commit()
     await db.refresh(entry)
     return _bonus_expiry_settings_payload(months=body.months, source="admin", updated_at=entry.updated_at)
+
+
+@router.get("/settings/currency")
+async def get_currency_settings(db: AsyncSession = Depends(get_db)):
+    entry = await get_setting_entry(db, CURRENCY_KEY)
+    return {
+        "currency": await get_app_currency(db),
+        "supported": list(SUPPORTED_CURRENCIES),
+        "source": "admin" if entry is not None else "default",
+    }
+
+
+@router.put("/settings/currency")
+async def update_currency_settings(body: CurrencySettingsIn, db: AsyncSession = Depends(get_db)):
+    currency = normalize_currency(body.currency)
+    if currency is None:
+        raise HTTPException(status_code=400, detail="Неподдерживаемая валюта")
+    await set_setting(db, CURRENCY_KEY, currency)
+    await log_action(
+        db,
+        actor_type="admin",
+        actor_name=_admin_actor_name(),
+        action="currency_updated",
+        entity_type="setting",
+        details={"currency": currency},
+    )
+    await db.commit()
+    return {"currency": currency, "supported": list(SUPPORTED_CURRENCIES), "source": "admin"}
 
 
 @router.post("/cancel-receipt")
@@ -698,3 +793,779 @@ async def admin_set_client_password(client_id: int, body: ClientPasswordUpdate, 
     )
     await db.commit()
     return {"ok": True, "detail": "Пароль клиента обновлен", "password": password}
+
+
+# ---- Витрина лендинга (фото магазина и мойки) ------------------------------- #
+
+@router.get("/showcase")
+async def admin_showcase(db: AsyncSession = Depends(get_db)):
+    photos = await get_showcase_photos(db)
+    return [{"slot": slot, "photos": photos.get(slot, [])} for slot in SHOWCASE_SLOTS]
+
+
+@router.post("/showcase/{slot}")
+async def admin_upload_showcase_photo(
+    slot: str,
+    file: UploadFile = File(...),
+    db: AsyncSession = Depends(get_db),
+):
+    data = await file.read(MAX_UPLOAD_BYTES + 1)
+    try:
+        photo = await save_showcase_photo(db, slot, data)
+    except ShowcaseError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    await _log_showcase_action(db, "showcase_photo_uploaded", slot, photo["id"])
+    return {"slot": slot, **photo}
+
+
+async def _log_showcase_action(db: AsyncSession, action: str, slot: str, photo_id: str) -> None:
+    await log_action(
+        db,
+        actor_type="admin",
+        actor_name=_admin_actor_name(),
+        action=action,
+        entity_type="showcase",
+        details={"slot": slot, "photo": photo_id},
+    )
+    await db.commit()
+
+
+@router.delete("/showcase/{slot}/{photo_id}")
+async def admin_delete_showcase_photo(slot: str, photo_id: str, db: AsyncSession = Depends(get_db)):
+    try:
+        await delete_showcase_photo(db, slot, photo_id)
+    except ShowcaseError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    await _log_showcase_action(db, "showcase_photo_deleted", slot, photo_id)
+    return {"slot": slot, "deleted": photo_id}
+
+
+@router.delete("/showcase/{slot}")
+async def admin_clear_showcase_slot(slot: str, db: AsyncSession = Depends(get_db)):
+    try:
+        await delete_showcase_photo(db, slot)
+    except ShowcaseError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    await _log_showcase_action(db, "showcase_slot_cleared", slot, "all")
+    return {"slot": slot, "deleted": "all"}
+
+
+# ---- Мойка и магазин: прайс-лист мойки, акции, часы, загруженность ----------- #
+
+class WashServiceIn(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    description: Optional[str] = Field(default=None, max_length=300)
+    duration_minutes: Optional[int] = Field(default=None, ge=1, le=600)
+    price: Decimal = Field(ge=0, decimal_places=2)
+    sort_order: int = 0
+    is_active: bool = True
+
+
+class ShopPromoIn(BaseModel):
+    title: str = Field(min_length=1, max_length=120)
+    description: Optional[str] = Field(default=None, max_length=300)
+    price: Optional[Decimal] = Field(default=None, ge=0, decimal_places=2)
+    ends_at: Optional[datetime] = None
+    sort_order: int = 0
+    is_active: bool = True
+
+
+class VenueHoursIn(BaseModel):
+    shop: Optional[str] = Field(default=None, max_length=40)
+    wash: Optional[str] = Field(default=None, max_length=40)
+
+
+class WashStatusIn(BaseModel):
+    status: str
+    queue_minutes: Optional[int] = None
+
+
+def _clean_text(value: Optional[str]) -> Optional[str]:
+    value = (value or "").strip()
+    return value or None
+
+
+def _apply_wash_service(service: WashService, body: WashServiceIn) -> None:
+    service.name = body.name.strip()
+    service.description = _clean_text(body.description)
+    service.duration_minutes = body.duration_minutes
+    # Одна цена на услугу (классы машин не используются)
+    service.price_sedan = body.price
+    service.price_crossover = None
+    service.price_suv = None
+    service.sort_order = body.sort_order
+    service.is_active = body.is_active
+
+
+def _apply_shop_promo(promo: ShopPromo, body: ShopPromoIn) -> None:
+    promo.title = body.title.strip()
+    promo.description = _clean_text(body.description)
+    promo.price = body.price
+    # Время из админки вводится по местному времени АЗС
+    promo.ends_at = to_local_datetime(body.ends_at)
+    promo.sort_order = body.sort_order
+    promo.is_active = body.is_active
+
+
+@router.get("/venue")
+async def admin_venue(db: AsyncSession = Depends(get_db)):
+    services = (await db.execute(select(WashService).order_by(WashService.sort_order, WashService.id))).scalars().all()
+    promos = (await db.execute(select(ShopPromo).order_by(ShopPromo.sort_order, ShopPromo.id))).scalars().all()
+    return {
+        "hours": await get_hours(db),
+        "wash_status": await get_wash_status(db),
+        "booking_enabled": await get_booking_enabled(db),
+        "admin_phone": await get_admin_phone(db),
+        "wash_bays": await get_wash_bays(db),
+        "wash_bonus": await get_wash_bonus_config(db),
+        "wash_services": [wash_service_payload(s) for s in services],
+        "shop_promos": [shop_promo_payload(p) for p in promos],
+    }
+
+
+@router.put("/venue/hours")
+async def admin_update_venue_hours(body: VenueHoursIn, db: AsyncSession = Depends(get_db)):
+    try:
+        return await set_hours(db, body.shop, body.wash)
+    except VenueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+class ReferralConfigIn(BaseModel):
+    enabled: bool
+    referrer_bonus: Decimal = Field(ge=0, decimal_places=2)
+    friend_bonus: Decimal = Field(ge=0, decimal_places=2)
+    min_purchase: Decimal = Field(ge=0, decimal_places=2)
+
+
+class BirthdayConfigIn(BaseModel):
+    enabled: bool
+    bonus: Decimal = Field(ge=0, decimal_places=2)
+
+
+@router.get("/loyalty")
+async def admin_loyalty(db: AsyncSession = Depends(get_db)):
+    return {**await get_loyalty_config(db), "stats": await loyalty_stats(db)}
+
+
+@router.put("/loyalty/referral")
+async def admin_update_referral(body: ReferralConfigIn, db: AsyncSession = Depends(get_db)):
+    try:
+        config = await set_referral_config(
+            db, enabled=body.enabled, referrer_bonus=body.referrer_bonus,
+            friend_bonus=body.friend_bonus, min_purchase=body.min_purchase,
+        )
+    except LoyaltyError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+    await log_action(db, actor_type="admin", actor_name=_admin_actor_name(), action="referral_config_updated",
+                     entity_type="setting", details=config)
+    await db.commit()
+    return config
+
+
+@router.put("/loyalty/birthday")
+async def admin_update_birthday(body: BirthdayConfigIn, db: AsyncSession = Depends(get_db)):
+    try:
+        config = await set_birthday_config(db, enabled=body.enabled, bonus=body.bonus)
+    except LoyaltyError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+    await log_action(db, actor_type="admin", actor_name=_admin_actor_name(), action="birthday_config_updated",
+                     entity_type="setting", details=config)
+    await db.commit()
+    return config
+
+
+class WashBaysIn(BaseModel):
+    bays: int = Field(ge=1, le=10)
+
+
+@router.put("/venue/wash-bays")
+async def admin_update_wash_bays(body: WashBaysIn, db: AsyncSession = Depends(get_db)):
+    """Сколько машин мойка обслуживает одновременно: столько подтверждённых записей может совпадать по времени."""
+    try:
+        bays = await set_wash_bays(db, body.bays)
+    except BookingError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+    await log_action(
+        db, actor_type="admin", actor_name=_admin_actor_name(), action="wash_bays_updated",
+        entity_type="setting", details={"bays": bays},
+    )
+    await db.commit()
+    return {"bays": bays}
+
+
+class WashBonusIn(BaseModel):
+    enabled: bool
+    mode: str = Field(pattern="^(percent|fixed)$")
+    value: Decimal = Field(ge=0, decimal_places=2)
+
+
+@router.put("/venue/wash-bonus")
+async def admin_update_wash_bonus(body: WashBonusIn, db: AsyncSession = Depends(get_db)):
+    """Бонусы за мойку: включение, процент от цены или фиксированная сумма."""
+    try:
+        config = await set_wash_bonus_config(db, body.enabled, body.mode, body.value)
+    except WashBonusError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    await log_action(
+        db, actor_type="admin", actor_name=_admin_actor_name(), action="wash_bonus_updated",
+        entity_type="setting", details=config,
+    )
+    await db.commit()
+    return config
+
+
+class AdminPhoneIn(BaseModel):
+    phone: Optional[str] = Field(default=None, max_length=40)
+
+
+@router.put("/venue/phone")
+async def admin_update_phone(body: AdminPhoneIn, db: AsyncSession = Depends(get_db)):
+    """Телефон администратора: кнопка «Позвонить» в мобильном приложении."""
+    try:
+        phone = await set_admin_phone(db, body.phone)
+    except ContactError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    await log_action(
+        db, actor_type="admin", actor_name=_admin_actor_name(), action="admin_phone_updated",
+        entity_type="setting", details={"phone": phone},
+    )
+    await db.commit()
+    return {"phone": phone}
+
+
+class WashBookingToggleIn(BaseModel):
+    enabled: bool
+
+
+@router.put("/venue/booking")
+async def admin_toggle_wash_booking(body: WashBookingToggleIn, db: AsyncSession = Depends(get_db)):
+    """Запись на мойку из приложения: включает и выключает только администратор."""
+    return await set_booking_enabled(db, body.enabled, _admin_actor_name())
+
+
+WASH_BOOKING_STATUS_LABELS = {
+    "pending": "Ждёт ответа",
+    "confirmed": "Подтверждена",
+    "rejected": "Время занято",
+    "cancelled": "Отменена клиентом",
+    "done": "Выполнена",
+    "expired": "Без ответа",
+}
+
+
+@router.get("/wash-bookings")
+async def admin_wash_bookings(
+    status: Optional[str] = None,
+    date_from: Optional[date] = None,
+    date_to: Optional[date] = None,
+    q: Optional[str] = Query(None, max_length=100),
+    page: int = Query(1, ge=1),
+    page_size: int = Query(25, ge=1, le=200),
+    db: AsyncSession = Depends(get_db),
+):
+    try:
+        return await search_bookings(
+            db, status=status or None, date_from=date_from, date_to=date_to, query=q, page=page, page_size=page_size
+        )
+    except BookingError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+
+@router.get("/wash-bookings/export")
+async def admin_wash_bookings_export(
+    status: Optional[str] = None,
+    date_from: Optional[date] = None,
+    date_to: Optional[date] = None,
+    q: Optional[str] = Query(None, max_length=100),
+    db: AsyncSession = Depends(get_db),
+):
+    from app.api.reports import _stream_xlsx
+
+    try:
+        data = await search_bookings(
+            db, status=status or None, date_from=date_from, date_to=date_to, query=q, page=1, page_size=10_000
+        )
+    except BookingError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+    columns = ["Дата и время", "Услуга", "Цена", "Бонусы", "Мин", "Статус", "Клиент", "Телефон", "Машина / комментарий",
+               "Ответ кассира", "Обработал", "Получена"]
+    rows = [
+        {
+            "Дата и время": item["desired_local"],
+            "Услуга": item["service_name"],
+            "Цена": float(item["price"]) if item["price"] else None,
+            "Бонусы": float(item["bonus_amount"]) if item["bonus_amount"] else None,
+            "Мин": item["duration_minutes"],
+            "Статус": WASH_BOOKING_STATUS_LABELS.get(item["status"], item["status"]),
+            "Клиент": item["client_name"] or "",
+            "Телефон": item["client_phone"] or "",
+            "Машина / комментарий": item["comment"] or "",
+            "Ответ кассира": item["staff_note"] or "",
+            "Обработал": item["handled_by"] or "",
+            "Получена": item["created_local"] or "",
+        }
+        for item in data["items"]
+    ]
+    return _stream_xlsx(rows=rows, filename="wash_bookings.xlsx", sheet_name="Записи на мойку", columns=columns,
+                        number_formats={"Цена": "#,##0.00"})
+
+
+@router.put("/venue/wash-status")
+async def admin_update_wash_status(body: WashStatusIn, db: AsyncSession = Depends(get_db)):
+    try:
+        return await set_wash_status(db, body.status, body.queue_minutes)
+    except VenueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/wash-services", status_code=201)
+async def admin_create_wash_service(body: WashServiceIn, db: AsyncSession = Depends(get_db)):
+    service = WashService()
+    _apply_wash_service(service, body)
+    db.add(service)
+    await db.commit()
+    await db.refresh(service)
+    return wash_service_payload(service)
+
+
+@router.put("/wash-services/{service_id}")
+async def admin_update_wash_service(service_id: int, body: WashServiceIn, db: AsyncSession = Depends(get_db)):
+    service = await db.get(WashService, service_id)
+    if service is None:
+        raise HTTPException(status_code=404, detail="Услуга не найдена")
+    _apply_wash_service(service, body)
+    await db.commit()
+    await db.refresh(service)
+    return wash_service_payload(service)
+
+
+@router.delete("/wash-services/{service_id}", status_code=204)
+async def admin_delete_wash_service(service_id: int, db: AsyncSession = Depends(get_db)):
+    service = await db.get(WashService, service_id)
+    if service is None:
+        raise HTTPException(status_code=404, detail="Услуга не найдена")
+    await db.delete(service)
+    await db.commit()
+
+
+@router.post("/shop-promos", status_code=201)
+async def admin_create_shop_promo(body: ShopPromoIn, db: AsyncSession = Depends(get_db)):
+    promo = ShopPromo()
+    _apply_shop_promo(promo, body)
+    db.add(promo)
+    await db.commit()
+    await db.refresh(promo)
+    return shop_promo_payload(promo)
+
+
+@router.put("/shop-promos/{promo_id}")
+async def admin_update_shop_promo(promo_id: int, body: ShopPromoIn, db: AsyncSession = Depends(get_db)):
+    promo = await db.get(ShopPromo, promo_id)
+    if promo is None:
+        raise HTTPException(status_code=404, detail="Акция не найдена")
+    _apply_shop_promo(promo, body)
+    await db.commit()
+    await db.refresh(promo)
+    return shop_promo_payload(promo)
+
+
+@router.delete("/shop-promos/{promo_id}", status_code=204)
+async def admin_delete_shop_promo(promo_id: int, db: AsyncSession = Depends(get_db)):
+    promo = await db.get(ShopPromo, promo_id)
+    if promo is None:
+        raise HTTPException(status_code=404, detail="Акция не найдена")
+    await db.delete(promo)
+    await db.commit()
+
+
+# ---- Магазин: каталог товаров ------------------------------------------------ #
+
+class ShopEnabledIn(BaseModel):
+    enabled: bool
+
+
+class ShopCategoryIn(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    emoji: Optional[str] = Field(default=None, max_length=8)
+    sort_order: int = 0
+    is_active: bool = True
+
+
+class ShopProductIn(BaseModel):
+    category_id: Optional[int] = None
+    name: str = Field(min_length=1, max_length=120)
+    description: Optional[str] = Field(default=None, max_length=300)
+    price: Optional[Decimal] = Field(default=None, ge=0, decimal_places=2)
+    old_price: Optional[Decimal] = Field(default=None, ge=0, decimal_places=2)
+    external_code: Optional[str] = Field(default=None, max_length=60)
+    stock_qty: Optional[int] = Field(default=None, ge=0, le=1_000_000)
+    is_hit: bool = False
+    is_new: bool = False
+    in_stock: bool = True
+    is_active: bool = True
+    sort_order: int = 0
+
+
+async def _log_shop(db: AsyncSession, action: str, entity_id: Optional[int] = None, details: Optional[dict] = None) -> None:
+    await log_action(db, actor_type="admin", actor_name=_admin_actor_name(), action=action,
+                     entity_type="shop", entity_id=entity_id, details=details)
+    await db.commit()
+
+
+def _shop_error(exc: ShopError) -> HTTPException:
+    return HTTPException(status_code=exc.status_code, detail=str(exc))
+
+
+@router.get("/shop")
+async def admin_shop(db: AsyncSession = Depends(get_db)):
+    return {
+        "enabled": await get_shop_enabled(db),
+        "bonus_percent": await shop_bonus_percent(db),
+        "categories": [category_payload(c) for c in await list_categories(db)],
+        "products": [product_payload(p) for p in await list_products(db)],
+    }
+
+
+@router.put("/shop/enabled")
+async def admin_shop_enabled(body: ShopEnabledIn, db: AsyncSession = Depends(get_db)):
+    enabled = await set_shop_enabled(db, body.enabled)
+    await _log_shop(db, "shop_enabled" if enabled else "shop_disabled")
+    return {"enabled": enabled}
+
+
+@router.post("/shop/categories", status_code=201)
+async def admin_shop_create_category(body: ShopCategoryIn, db: AsyncSession = Depends(get_db)):
+    category = ShopCategory(name=body.name.strip(), emoji=_clean_text(body.emoji), sort_order=body.sort_order, is_active=body.is_active)
+    db.add(category)
+    await db.commit()
+    await _log_shop(db, "shop_category_created", category.id, {"name": category.name})
+    return category_payload(category)
+
+
+@router.put("/shop/categories/{category_id}")
+async def admin_shop_update_category(category_id: int, body: ShopCategoryIn, db: AsyncSession = Depends(get_db)):
+    try:
+        category = await get_category(db, category_id)
+    except ShopError as exc:
+        raise _shop_error(exc) from exc
+    category.name = body.name.strip()
+    category.emoji = _clean_text(body.emoji)
+    category.sort_order = body.sort_order
+    category.is_active = body.is_active
+    await db.commit()
+    await _log_shop(db, "shop_category_updated", category.id, {"name": category.name})
+    return category_payload(category)
+
+
+@router.delete("/shop/categories/{category_id}")
+async def admin_shop_delete_category(category_id: int, db: AsyncSession = Depends(get_db)):
+    try:
+        category = await get_category(db, category_id)
+    except ShopError as exc:
+        raise _shop_error(exc) from exc
+    # Товары категории остаются — просто без категории
+    for product in await list_products(db):
+        if product.category_id == category.id:
+            product.category_id = None
+    name = category.name
+    await db.delete(category)
+    await db.commit()
+    await _log_shop(db, "shop_category_deleted", category_id, {"name": name})
+    return {"ok": True}
+
+
+def _check_old_price(body: ShopProductIn) -> None:
+    if body.old_price is not None and (body.price is None or body.old_price <= body.price):
+        raise HTTPException(status_code=400, detail="Старая цена должна быть больше текущей")
+
+
+def _apply_product(product: ShopProduct, body: ShopProductIn) -> None:
+    product.category_id = body.category_id
+    product.name = body.name.strip()
+    product.description = _clean_text(body.description)
+    product.price = body.price
+    product.old_price = body.old_price
+    product.external_code = _clean_text(body.external_code)
+    product.stock_qty = body.stock_qty
+    product.is_hit = body.is_hit
+    product.is_new = body.is_new
+    product.in_stock = body.in_stock
+    product.is_active = body.is_active
+    product.sort_order = body.sort_order
+
+
+@router.post("/shop/products", status_code=201)
+async def admin_shop_create_product(body: ShopProductIn, db: AsyncSession = Depends(get_db)):
+    _check_old_price(body)
+    try:
+        await check_category_exists(db, body.category_id)
+    except ShopError as exc:
+        raise _shop_error(exc) from exc
+    product = ShopProduct()
+    _apply_product(product, body)
+    db.add(product)
+    await db.commit()
+    await _log_shop(db, "shop_product_created", product.id, {"name": product.name, "price": str(product.price)})
+    return product_payload(product)
+
+
+@router.put("/shop/products/{product_id}")
+async def admin_shop_update_product(product_id: int, body: ShopProductIn, db: AsyncSession = Depends(get_db)):
+    _check_old_price(body)
+    try:
+        product = await get_product(db, product_id)
+        await check_category_exists(db, body.category_id)
+    except ShopError as exc:
+        raise _shop_error(exc) from exc
+    _apply_product(product, body)
+    await db.commit()
+    await _log_shop(db, "shop_product_updated", product.id, {"name": product.name, "price": str(product.price)})
+    return product_payload(product)
+
+
+@router.delete("/shop/products/{product_id}")
+async def admin_shop_delete_product(product_id: int, db: AsyncSession = Depends(get_db)):
+    try:
+        product = await get_product(db, product_id)
+    except ShopError as exc:
+        raise _shop_error(exc) from exc
+    name = product.name
+    await delete_product(db, product)
+    await _log_shop(db, "shop_product_deleted", product_id, {"name": name})
+    return {"ok": True}
+
+
+@router.post("/shop/products/{product_id}/photo")
+async def admin_shop_product_photo(product_id: int, file: UploadFile = File(...), db: AsyncSession = Depends(get_db)):
+    try:
+        product = await get_product(db, product_id)
+        data = await file.read(SHOP_MAX_UPLOAD_BYTES + 1)
+        url = await save_product_photo(db, product, data)
+    except ShopError as exc:
+        raise _shop_error(exc) from exc
+    await _log_shop(db, "shop_product_photo_uploaded", product_id)
+    return {"photo_url": url}
+
+
+@router.delete("/shop/products/{product_id}/photo")
+async def admin_shop_product_photo_delete(product_id: int, db: AsyncSession = Depends(get_db)):
+    try:
+        product = await get_product(db, product_id)
+    except ShopError as exc:
+        raise _shop_error(exc) from exc
+    await delete_product_photo(db, product)
+    await _log_shop(db, "shop_product_photo_deleted", product_id)
+    return {"ok": True}
+
+
+# ---- Магазин: заказы и оплата ------------------------------------------------- #
+
+class PayCardIn(BaseModel):
+    bank: Optional[str] = Field(default=None, max_length=40)
+    number: str = Field(default="", max_length=40)
+    holder: Optional[str] = Field(default=None, max_length=60)
+
+
+class ShopOrdersConfigIn(BaseModel):
+    enabled: bool = False
+    delivery_enabled: bool = True
+    delivery_min_total: Decimal = Field(default=Decimal("400"), ge=0)
+    delivery_fee: Decimal = Field(default=Decimal("0"), ge=0)
+    delivery_note: Optional[str] = Field(default=None, max_length=300)
+    pickup_pay_on_site: bool = True
+    cards: list[PayCardIn] = Field(default_factory=list, max_length=4)
+
+
+class ShopOrderActionIn(BaseModel):
+    note: Optional[str] = Field(default=None, max_length=300)
+
+
+def _order_http_error(exc: OrderError) -> HTTPException:
+    return HTTPException(status_code=exc.status_code, detail=str(exc))
+
+
+@router.get("/shop/orders-config")
+async def admin_shop_orders_config(db: AsyncSession = Depends(get_db)):
+    return await get_orders_config(db)
+
+
+@router.put("/shop/orders-config")
+async def admin_shop_orders_config_update(body: ShopOrdersConfigIn, db: AsyncSession = Depends(get_db)):
+    try:
+        config = await set_orders_config(db, body.model_dump())
+    except OrderError as exc:
+        raise _order_http_error(exc) from exc
+    await _log_shop(db, "shop_orders_config_updated", details={
+        "enabled": config["enabled"], "delivery_min_total": config["delivery_min_total"], "cards": len(config["cards"])})
+    return config
+
+
+@router.get("/shop/orders")
+async def admin_shop_orders(
+    status: Optional[str] = Query(None, max_length=20),
+    q: Optional[str] = Query(None, max_length=60),
+    db: AsyncSession = Depends(get_db),
+):
+    return {
+        "orders": [order_payload(o, for_admin=True) for o in await search_orders(db, status, q)],
+        "summary": await orders_summary(db),
+    }
+
+
+@router.get("/shop/orders/summary")
+async def admin_shop_orders_summary(db: AsyncSession = Depends(get_db)):
+    return await orders_summary(db)
+
+
+@router.get("/shop/orders/{order_id}/receipt")
+async def admin_shop_order_receipt(order_id: int, db: AsyncSession = Depends(get_db)):
+    try:
+        image = await get_receipt(db, order_id)
+    except OrderError as exc:
+        raise _order_http_error(exc) from exc
+    return Response(content=image, media_type="image/webp", headers={"Cache-Control": "private, no-store"})
+
+
+@router.post("/shop/orders/{order_id}/{action}")
+async def admin_shop_order_action(order_id: int, action: str, body: ShopOrderActionIn, db: AsyncSession = Depends(get_db)):
+    try:
+        order = await admin_order_update(db, order_id, action, _admin_actor_name(), body.note)
+    except OrderError as exc:
+        raise _order_http_error(exc) from exc
+    return order_payload(order, for_admin=True)
+
+
+# ---- Хранилище: занятое место и автоматическая уборка ------------------------- #
+
+class StorageSettingsIn(BaseModel):
+    action_log_days: int
+
+
+@router.get("/storage")
+async def admin_storage(db: AsyncSession = Depends(get_db)):
+    from app.services.maintenance import storage_report
+
+    return await storage_report(db)
+
+
+@router.put("/storage/settings")
+async def admin_storage_settings(body: StorageSettingsIn, db: AsyncSession = Depends(get_db)):
+    from app.services.maintenance import set_action_log_days, storage_report
+
+    try:
+        await set_action_log_days(db, body.action_log_days)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    await log_action(db, actor_type="admin", actor_name=_admin_actor_name(), action="storage_settings_updated",
+                     entity_type="storage", details={"action_log_days": body.action_log_days})
+    await db.commit()
+    return await storage_report(db)
+
+
+@router.post("/storage/cleanup")
+async def admin_storage_cleanup(db: AsyncSession = Depends(get_db)):
+    from app.services.maintenance import run_maintenance, storage_report
+
+    report = await run_maintenance(db)
+    await log_action(db, actor_type="admin", actor_name=_admin_actor_name(), action="storage_cleanup",
+                     entity_type="storage", details=report)
+    await db.commit()
+    return {"removed": report, **await storage_report(db)}
+
+
+# ---- Отчёт магазина ------------------------------------------------------------- #
+
+def _report_period(date_from: Optional[date], date_to: Optional[date]) -> tuple[date, date]:
+    from app.utils.datetime import local_today
+
+    date_to = date_to or local_today()
+    date_from = date_from or date_to.replace(day=1)
+    if date_from > date_to:
+        raise HTTPException(status_code=400, detail="Дата «с» позже даты «по»")
+    if (date_to - date_from).days > 366:
+        raise HTTPException(status_code=400, detail="Период — не больше года")
+    return date_from, date_to
+
+
+@router.get("/shop/report")
+async def admin_shop_report(date_from: Optional[date] = None, date_to: Optional[date] = None, db: AsyncSession = Depends(get_db)):
+    from app.services.shop_orders import shop_report
+
+    return await shop_report(db, *_report_period(date_from, date_to))
+
+
+@router.get("/shop/report/export")
+async def admin_shop_report_export(
+    kind: str = Query("orders", pattern="^(orders|products)$"),
+    date_from: Optional[date] = None,
+    date_to: Optional[date] = None,
+    db: AsyncSession = Depends(get_db),
+):
+    from app.api.reports import _stream_xlsx
+    from app.services.shop_orders import DELIVERY_LABELS, PAYMENT_LABELS, STATUS_LABELS, orders_in_period, shop_report
+    from app.utils.datetime import format_local_datetime
+
+    start, end = _report_period(date_from, date_to)
+    suffix = f"{start:%Y-%m-%d}_{end:%Y-%m-%d}"
+    if kind == "products":
+        report = await shop_report(db, start, end)
+        columns = ["Товар", "Продано, шт.", "Сумма"]
+        rows = [{"Товар": r["name"], "Продано, шт.": r["quantity"], "Сумма": float(r["revenue"])} for r in report["top_products"]]
+        return _stream_xlsx(rows=rows, filename=f"shop_products_{suffix}.xlsx", sheet_name="Товары", columns=columns,
+                            number_formats={"Сумма": "#,##0.00"})
+    orders = await orders_in_period(db, start, end)
+    columns = ["№", "Дата", "Статус", "Клиент", "Телефон", "Получение", "Адрес", "Оплата", "Оплачено", "Товары",
+               "Сумма товаров", "Доставка", "Итого", "Бонусы", "Комментарий", "Обработал"]
+    rows = []
+    for o in orders:
+        client = o.client
+        rows.append({
+            "№": o.id,
+            "Дата": format_local_datetime(o.created_at),
+            "Статус": STATUS_LABELS.get(o.status, o.status),
+            "Клиент": " ".join(x for x in [getattr(client, "first_name", None), getattr(client, "last_name", None)] if x),
+            "Телефон": o.phone,
+            "Получение": DELIVERY_LABELS.get(o.delivery_method, o.delivery_method),
+            "Адрес": o.address or "",
+            "Оплата": PAYMENT_LABELS.get(o.payment_method, o.payment_method),
+            "Оплачено": format_local_datetime(o.paid_at) if o.paid_at else "",
+            "Товары": ", ".join(f"{i.name} × {i.quantity}" for i in o.items),
+            "Сумма товаров": float(o.subtotal),
+            "Доставка": float(o.delivery_fee or 0),
+            "Итого": float(o.total),
+            "Бонусы": float(o.bonus_amount) if o.bonus_amount else None,
+            "Комментарий": o.comment or "",
+            "Обработал": o.handled_by or "",
+        })
+    money = "#,##0.00"
+    return _stream_xlsx(rows=rows, filename=f"shop_orders_{suffix}.xlsx", sheet_name="Заказы магазина", columns=columns,
+                        number_formats={"Сумма товаров": money, "Доставка": money, "Итого": money, "Бонусы": money})
+
+
+# ---- Импорт товаров из 1С (Excel) ------------------------------------------------ #
+
+@router.post("/shop/import")
+async def admin_shop_import(
+    file: UploadFile = File(...),
+    apply: bool = Query(False),
+    update_prices: bool = Query(True),
+    update_stock: bool = Query(True),
+    create_new: bool = Query(True),
+    new_hidden: bool = Query(True),
+    create_categories: bool = Query(True),
+    db: AsyncSession = Depends(get_db),
+):
+    """apply=false — только показать, что изменится; apply=true — сохранить."""
+    from app.services.shop_import import MAX_FILE_BYTES, ImportError_, ImportOptions, import_products
+
+    data = await file.read(MAX_FILE_BYTES + 1)
+    options = ImportOptions(update_prices=update_prices, update_stock=update_stock, create_new=create_new,
+                            new_hidden=new_hidden, create_categories=create_categories)
+    try:
+        result = await import_products(db, data, file.filename or "", options, apply)
+    except ImportError_ as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if apply:
+        await _log_shop(db, "shop_import_1c", details={"file": (file.filename or "")[:100], **result["counts"]})
+    return {"applied": apply, **result}

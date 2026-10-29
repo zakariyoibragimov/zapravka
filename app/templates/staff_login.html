@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Вход сотрудников</title>
+  <title>Вход сотрудников — RAVIL</title>
+  <link rel="icon" href="/static/icons/ravil-icon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
@@ -243,11 +244,24 @@
         max-width: none;
       }
     }
+      .hero-brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 18px;
+        font: 800 1.5rem/1 'Manrope', sans-serif;
+        letter-spacing: .1em;
+      }
+      .hero-brand img { width: 48px; height: 48px; border-radius: 14px; display: block; }
   </style>
 </head>
 <body>
   <main class="login-shell">
     <section class="hero-panel">
+      <div class="hero-brand">
+        <img src="/static/icons/ravil-icon.svg" alt="">
+        <span>RAVIL</span>
+      </div>
       <div class="hero-kicker">
         <i class="bi bi-shield-lock"></i>
         Закрытый вход для сотрудников

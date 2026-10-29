@@ -1,0 +1,279 @@
+{% extends "base.html" %}
+{% block title %}Записи на мойку — RAVIL{% endblock %}
+
+{% block head %}
+<style>
+  .wb-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+  .wb-stat {
+    border: 1px solid #e5e7eb; border-left: 4px solid var(--wb, #94a3b8); border-radius: 12px; background: #fff;
+    padding: 10px 12px; text-align: left; cursor: pointer; transition: transform .15s ease, box-shadow .15s ease;
+  }
+  .wb-stat:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(15, 23, 42, .08); }
+  .wb-stat.active { background: #eef4ff; box-shadow: 0 0 0 2px #2563eb inset; }
+  .wb-stat .wb-num { font-size: 1.5rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .wb-stat .wb-label { font-size: .8rem; color: #64748b; font-weight: 600; }
+  .wb-stat.revenue { cursor: default; }
+  .wb-stat.revenue:hover { transform: none; box-shadow: none; }
+  .wb-table td, .wb-table th { vertical-align: middle; }
+  .wb-table td.nowrap { white-space: nowrap; }
+  .wb-badge { font-size: .75rem; font-weight: 700; padding: .35em .7em; border-radius: 999px; white-space: nowrap; }
+  .st-pending { --wb: #f59e0b; } .wb-badge.st-pending { background: #fef3c7; color: #b45309; }
+  .st-confirmed { --wb: #22c55e; } .wb-badge.st-confirmed { background: #dcfce7; color: #15803d; }
+  .st-rejected { --wb: #ef4444; } .wb-badge.st-rejected { background: #fee2e2; color: #b91c1c; }
+  .st-cancelled { --wb: #94a3b8; } .wb-badge.st-cancelled { background: #f1f5f9; color: #475569; }
+  .st-done { --wb: #3b82f6; } .wb-badge.st-done { background: #dbeafe; color: #1d4ed8; }
+  .st-expired { --wb: #a855f7; } .wb-badge.st-expired { background: #f3e8ff; color: #7e22ce; }
+  .st-all { --wb: #0f172a; }
+  .st-revenue { --wb: #16a34a; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+  <div>
+    <h1><i class="bi bi-calendar-check me-2 text-primary"></i><span data-wb="pageTitle">Записи на мойку</span></h1>
+    <div class="text-muted" data-wb="pageSubtitle">История заявок клиентов из приложения: кто, когда, что ответил кассир</div>
+  </div>
+  <button class="btn btn-sm btn-success" type="button" id="wbExport">
+    <i class="bi bi-file-earmark-excel me-1"></i><span data-wb="export">Выгрузить в Excel</span>
+  </button>
+</div>
+
+<div class="card shadow-sm mb-3">
+  <div class="card-body">
+    <div class="d-flex flex-wrap gap-2 mb-3" id="wbPeriods">
+      <button type="button" class="btn btn-sm btn-outline-primary" data-period="today" data-wb="periodToday">Сегодня</button>
+      <button type="button" class="btn btn-sm btn-outline-primary" data-period="week" data-wb="periodWeek">7 дней</button>
+      <button type="button" class="btn btn-sm btn-outline-primary" data-period="month" data-wb="periodMonth">30 дней</button>
+      <button type="button" class="btn btn-sm btn-outline-primary" data-period="upcoming" data-wb="periodUpcoming">Предстоящие</button>
+      <button type="button" class="btn btn-sm btn-outline-primary" data-period="all" data-wb="periodAll">Всё время</button>
+    </div>
+    <div class="row g-2 align-items-end">
+      <div class="col-6 col-md-2">
+        <label class="form-label small" for="wbFrom" data-wb="dateFrom">С</label>
+        <input type="date" class="form-control form-control-sm" id="wbFrom">
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small" for="wbTo" data-wb="dateTo">По</label>
+        <input type="date" class="form-control form-control-sm" id="wbTo">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small" for="wbStatus" data-wb="status">Статус</label>
+        <select class="form-select form-select-sm" id="wbStatus">
+          <option value="" data-wb="statusAll">Все статусы</option>
+          <option value="pending" data-wb="st_pending">Ждёт ответа</option>
+          <option value="confirmed" data-wb="st_confirmed">Подтверждена</option>
+          <option value="done" data-wb="st_done">Выполнена</option>
+          <option value="rejected" data-wb="st_rejected">Время занято</option>
+          <option value="cancelled" data-wb="st_cancelled">Отменена клиентом</option>
+          <option value="expired" data-wb="st_expired">Без ответа</option>
+        </select>
+      </div>
+      <div class="col-md-5">
+        <label class="form-label small" for="wbQuery" data-wb="search">Поиск</label>
+        <input type="search" class="form-control form-control-sm" id="wbQuery" maxlength="100" placeholder="Телефон, имя, услуга, машина">
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="wb-stats mb-3" id="wbStats"></div>
+
+<div class="card shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 wb-table">
+      <thead class="table-light">
+        <tr>
+          <th data-wb="colTime">Дата и время</th>
+          <th data-wb="colService">Услуга</th>
+          <th class="text-end" data-wb="colPrice">Цена</th>
+          <th data-wb="colClient">Клиент</th>
+          <th data-wb="colComment">Машина / комментарий</th>
+          <th data-wb="colStatus">Статус</th>
+          <th data-wb="colNote">Ответ кассира</th>
+          <th data-wb="colBy">Обработал</th>
+          <th data-wb="colCreated">Получена</th>
+        </tr>
+      </thead>
+      <tbody id="wbBody"><tr><td colspan="9" class="text-center text-muted py-4">…</td></tr></tbody>
+    </table>
+  </div>
+  <div class="card-footer bg-white d-flex flex-wrap align-items-center justify-content-between gap-2">
+    <div class="small text-muted" id="wbShown"></div>
+    <nav><ul class="pagination pagination-sm mb-0" id="wbPager"></ul></nav>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const WB_TEXTS = {
+    ru: {},
+    en: {
+      pageTitle: 'Car wash bookings', pageSubtitle: 'Client requests from the app: who, when and what the cashier answered', export: 'Export to Excel',
+      periodToday: 'Today', periodWeek: '7 days', periodMonth: '30 days', periodUpcoming: 'Upcoming', periodAll: 'All time',
+      dateFrom: 'From', dateTo: 'To', status: 'Status', statusAll: 'All statuses', search: 'Search', searchPlaceholder: 'Phone, name, service, car',
+      st_pending: 'Awaiting reply', st_confirmed: 'Confirmed', st_done: 'Done', st_rejected: 'Time taken', st_cancelled: 'Cancelled by client', st_expired: 'No reply',
+      statAll: 'Total', statRevenue: 'Done, by price list', bonusShort: 'bon.',
+      colTime: 'Date and time', colService: 'Service', colPrice: 'Price', colClient: 'Client', colComment: 'Car / comment', colStatus: 'Status',
+      colNote: 'Cashier reply', colBy: 'Handled by', colCreated: 'Received', empty: 'No bookings for the selected filters', shown: 'Shown {from}–{to} of {total}',
+    },
+    tg: {
+      pageTitle: 'Сабтҳо ба мошиншӯӣ', pageSubtitle: 'Дархостҳои мизоҷон аз барнома: кӣ, кай ва кассир чӣ ҷавоб дод', export: 'Содирот ба Excel',
+      periodToday: 'Имрӯз', periodWeek: '7 рӯз', periodMonth: '30 рӯз', periodUpcoming: 'Оянда', periodAll: 'Ҳама вақт',
+      dateFrom: 'Аз', dateTo: 'То', status: 'Ҳолат', statusAll: 'Ҳама ҳолатҳо', search: 'Ҷустуҷӯ', searchPlaceholder: 'Телефон, ном, хизмат, мошин',
+      st_pending: 'Интизори ҷавоб', st_confirmed: 'Тасдиқ шуд', st_done: 'Иҷро шуд', st_rejected: 'Вақт банд', st_cancelled: 'Мизоҷ бекор кард', st_expired: 'Бе ҷавоб',
+      statAll: 'Ҳамагӣ', statRevenue: 'Иҷрошуда, аз рӯи нархнома', bonusShort: 'бон.',
+      colTime: 'Сана ва вақт', colService: 'Хизмат', colPrice: 'Нарх', colClient: 'Мизоҷ', colComment: 'Мошин / шарҳ', colStatus: 'Ҳолат',
+      colNote: 'Ҷавоби кассир', colBy: 'Коркард кард', colCreated: 'Гирифта шуд', empty: 'Барои филтрҳои интихобшуда сабт нест', shown: 'Нишон дода шуд {from}–{to} аз {total}',
+    },
+  };
+  Object.assign(WB_TEXTS.ru, {
+    statAll: 'Всего', statRevenue: 'Выполнено, по прайсу', bonusShort: 'бон.', searchPlaceholder: 'Телефон, имя, услуга, машина',
+    empty: 'Записей по выбранным фильтрам нет', shown: 'Показано {from}–{to} из {total}',
+  });
+  document.querySelectorAll('[data-wb]').forEach((el) => {
+    if (!(el.dataset.wb in WB_TEXTS.ru)) WB_TEXTS.ru[el.dataset.wb] = el.textContent.trim();
+  });
+  function wb(key) {
+    const lang = window.appI18n?.getCurrentLanguage?.() || 'ru';
+    return (WB_TEXTS[lang] || {})[key] || WB_TEXTS.ru[key] || key;
+  }
+  function applyWbTexts() {
+    document.querySelectorAll('[data-wb]').forEach((el) => { el.textContent = wb(el.dataset.wb); });
+    document.getElementById('wbQuery').placeholder = wb('searchPlaceholder');
+  }
+  function esc(value) {
+    return String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
+  }
+
+  const PAGE_SIZE = 25;
+  const STAT_ORDER = ['all', 'done', 'confirmed', 'pending', 'rejected', 'cancelled', 'expired'];
+  let wbPage = 1;
+  let wbData = null;
+
+  function setPeriod(period) {
+    // «Сегодня» — по времени АЗС (Душанбе)
+    const shift = (days) => appI18n.stationDate(new Date(), days);
+    const ranges = {
+      today: [shift(0), shift(0)],
+      week: [shift(-6), shift(0)],
+      month: [shift(-29), shift(0)],
+      upcoming: [shift(0), shift(14)],
+      all: ['', ''],
+    };
+    const [from, to] = ranges[period] || ranges.all;
+    document.getElementById('wbFrom').value = from;
+    document.getElementById('wbTo').value = to;
+    markPeriod(period);
+    reload();
+  }
+  function markPeriod(period) {
+    document.querySelectorAll('[data-period]').forEach((btn) => {
+      btn.classList.toggle('btn-primary', btn.dataset.period === period);
+      btn.classList.toggle('btn-outline-primary', btn.dataset.period !== period);
+    });
+  }
+  function filterParams() {
+    const params = new URLSearchParams();
+    const from = document.getElementById('wbFrom').value;
+    const to = document.getElementById('wbTo').value;
+    const status = document.getElementById('wbStatus').value;
+    const query = document.getElementById('wbQuery').value.trim();
+    if (from) params.set('date_from', from);
+    if (to) params.set('date_to', to);
+    if (status) params.set('status', status);
+    if (query) params.set('q', query);
+    return params;
+  }
+  function reload() { wbPage = 1; load(); }
+
+  async function load() {
+    const params = filterParams();
+    params.set('page', wbPage);
+    params.set('page_size', PAGE_SIZE);
+    try {
+      const r = await fetch(`/api/admin/wash-bookings?${params}`, { credentials: 'include', cache: 'no-store' });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Ошибка');
+      wbData = data;
+      render();
+    } catch (error) {
+      showToast(error.message, 'danger');
+    }
+  }
+
+  function render() {
+    if (!wbData) return;
+    const status = document.getElementById('wbStatus').value || 'all';
+    const stats = wbData.stats;
+    document.getElementById('wbStats').innerHTML = STAT_ORDER.map((code) => `
+      <button type="button" class="wb-stat st-${code}${status === code ? ' active' : ''}" data-stat="${code}">
+        <div class="wb-num">${stats[code] ?? 0}</div>
+        <div class="wb-label">${esc(wb(code === 'all' ? 'statAll' : `st_${code}`))}</div>
+      </button>`).join('') + `
+      <div class="wb-stat revenue st-revenue">
+        <div class="wb-num">${esc(stats.done_revenue)}</div>
+        <div class="wb-label">${esc(wb('statRevenue'))}</div>
+      </div>`;
+
+    const items = wbData.items;
+    document.getElementById('wbBody').innerHTML = items.length ? items.map((b) => `
+      <tr>
+        <td class="nowrap fw-semibold">${esc(b.desired_local)}</td>
+        <td>${esc(b.service_name)} <span class="text-muted small">~${esc(b.duration_minutes)}</span></td>
+        <td class="text-end nowrap">${b.price ? esc(b.price) : '—'}${b.bonus_amount ? `<div class="small text-success fw-semibold">+${esc(b.bonus_amount)} ${esc(wb('bonusShort'))}</div>` : ''}</td>
+        <td class="nowrap">${b.client_name ? `<div>${esc(b.client_name)}</div>` : ''}<div class="small text-muted">${esc(b.client_phone || '')}</div></td>
+        <td>${esc(b.comment || '')}</td>
+        <td><span class="wb-badge st-${esc(b.status)}">${esc(wb(`st_${b.status}`))}</span></td>
+        <td>${esc(b.staff_note || '')}</td>
+        <td class="nowrap">${esc(b.handled_by || '')}</td>
+        <td class="nowrap small text-muted">${esc(b.created_local || '')}</td>
+      </tr>`).join('') : `<tr><td colspan="9" class="text-center text-muted py-4">${esc(wb('empty'))}</td></tr>`;
+
+    const total = wbData.total;
+    const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    const from = total ? (wbPage - 1) * PAGE_SIZE + 1 : 0;
+    const to = Math.min(total, wbPage * PAGE_SIZE);
+    document.getElementById('wbShown').textContent = wb('shown').replace('{from}', from).replace('{to}', to).replace('{total}', total);
+    const nums = [...new Set([1, wbPage - 1, wbPage, wbPage + 1, pages])].filter((n) => n >= 1 && n <= pages).sort((a, b) => a - b);
+    let html = `<li class="page-item${wbPage === 1 ? ' disabled' : ''}"><button class="page-link" data-page="${wbPage - 1}">‹</button></li>`;
+    nums.forEach((n, i) => {
+      if (i && n - nums[i - 1] > 1) html += '<li class="page-item disabled"><span class="page-link">…</span></li>';
+      html += `<li class="page-item${n === wbPage ? ' active' : ''}"><button class="page-link" data-page="${n}">${n}</button></li>`;
+    });
+    html += `<li class="page-item${wbPage === pages ? ' disabled' : ''}"><button class="page-link" data-page="${wbPage + 1}">›</button></li>`;
+    document.getElementById('wbPager').innerHTML = pages > 1 ? html : '';
+  }
+
+  document.getElementById('wbPeriods').addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-period]');
+    if (btn) setPeriod(btn.dataset.period);
+  });
+  ['wbFrom', 'wbTo'].forEach((id) => document.getElementById(id).addEventListener('change', () => { markPeriod(null); reload(); }));
+  document.getElementById('wbStatus').addEventListener('change', reload);
+  let searchTimer = null;
+  document.getElementById('wbQuery').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(reload, 350); });
+  document.getElementById('wbStats').addEventListener('click', (event) => {
+    const card = event.target.closest('[data-stat]');
+    if (!card) return;
+    document.getElementById('wbStatus').value = card.dataset.stat === 'all' ? '' : card.dataset.stat;
+    reload();
+  });
+  document.getElementById('wbPager').addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-page]');
+    if (!btn || btn.closest('.disabled')) return;
+    wbPage = Number(btn.dataset.page);
+    load();
+  });
+  document.getElementById('wbExport').addEventListener('click', () => {
+    window.location.href = `/api/admin/wash-bookings/export?${filterParams()}`;
+  });
+  window.addEventListener('app:locale-changed', () => { applyWbTexts(); render(); });
+
+  applyWbTexts();
+  setPeriod('all');
+  // Новые заявки и ответы кассира подтягиваются сами
+  setInterval(() => { if (!document.hidden) load(); }, 30000);
+</script>
+{% endblock %}
