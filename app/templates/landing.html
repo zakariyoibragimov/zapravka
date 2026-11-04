@@ -32,12 +32,22 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  {% if shared_product %}
+  <title>{{ shared_product.name }} — RAVIL</title>
+  <meta property="og:title" content="{{ shared_product.name }}{% if shared_product.price %} — {{ shared_product.price }}{% endif %}">
+  <meta property="og:description" content="{{ (shared_product.description or 'Товар в магазине RAVIL')[:160] }}">
+  <meta property="og:image" content="{{ base_url }}{{ shared_product.photo_url or '/static/icons/ravil-icon-512.png' }}">
+  <meta property="og:url" content="{{ base_url }}/?product={{ shared_product.id }}">
+  {% else %}
   <title>RAVIL — бонусная программа АЗС</title>
+  {% endif %}
   <meta name="description" content="RAVIL — бонусы за каждую заправку. Копите бонусы и оплачивайте ими топливо и покупки.">
   <meta name="theme-color" content="#050b26">
+  {% if not shared_product %}
   <meta property="og:title" content="RAVIL — бонусы за каждую заправку">
   <meta property="og:description" content="Копите бонусы на АЗС RAVIL и оплачивайте ими топливо.">
   <meta property="og:image" content="/static/icons/ravil-icon-512.png">
+  {% endif %}
   <link rel="icon" href="/static/icons/ravil-icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/static/icons/ravil-maskable-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -385,8 +395,11 @@
 
     /* Цены: переключатель валюты, курсы, подсветка изменений */
     .prices-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; max-width: none; }
-    .currency-switch { display: flex; padding: 4px; border-radius: 999px; background: #fff; border: 1px solid var(--line); box-shadow: 0 6px 18px rgba(15,32,58,.06); }
-    .currency-switch button { border: 0; background: transparent; font: 800 14px/1 'Manrope', sans-serif; color: var(--muted); padding: 10px 16px; border-radius: 999px; cursor: pointer; min-width: 52px; }
+    .currency-wrap { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+    .currency-label { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+    .currency-wrap[hidden] { display: none; }
+    .currency-switch { display: flex; flex-wrap: wrap; padding: 4px; border-radius: 14px; background: #fff; border: 1px solid var(--line); box-shadow: 0 6px 18px rgba(15,32,58,.06); }
+    .currency-switch button { border: 0; background: transparent; font: 800 14px/1 'Manrope', sans-serif; color: var(--muted); padding: 10px 14px; border-radius: 10px; cursor: pointer; white-space: nowrap; }
     .currency-switch button[aria-pressed="true"] { background: var(--navy); color: #fff; }
     .currency-switch button:focus-visible { outline: 2px solid var(--neon); outline-offset: 2px; }
     .fx-bar { margin-top: 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; font-size: 14px; color: var(--muted); }
@@ -408,9 +421,44 @@
       box-shadow: 0 8px 24px rgba(15,32,58,.05); transition: transform .25s ease, box-shadow .25s ease;
     }
     .product-card:hover { transform: translateY(-4px); box-shadow: var(--shadow); }
+    .product-card { cursor: pointer; }
+    .product-card[hidden] { display: none !important; }
+    .buy-later { display: block; width: 100%; padding: 8px; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 700; color: #2563eb; cursor: pointer; }
+    .shop-search-wrap { position: relative; max-width: 440px; margin: 0 auto 18px; }
+    .shop-search-wrap input { width: 100%; padding: 12px 16px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--card); color: var(--text); font: inherit; font-size: 15px; outline: none; }
+    .shop-search-wrap input:focus { border-color: #2563eb; }
+    .shop-empty { text-align: center; color: var(--muted); margin: 14px 0 0; font-weight: 600; }
+    .shop-empty[hidden] { display: none; }
+    .shop-cats { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0 auto 18px; }
+    .shop-cat { border: 1.5px solid var(--line); background: var(--card); color: var(--text); font: inherit; font-size: 14px; font-weight: 700; padding: 8px 14px; border-radius: 999px; cursor: pointer; transition: background .15s ease, border-color .15s ease; }
+    .shop-cat:hover { border-color: #2563eb; }
+    .shop-cat.active { background: #2563eb; border-color: #2563eb; color: #fff; }
+    .shop-cat:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
     .product-media { position: relative; aspect-ratio: 1 / 1; background: linear-gradient(135deg, #eef4ff, #f8fafc); display: grid; place-items: center; overflow: hidden; }
     .product-media img { width: 100%; height: 100%; object-fit: cover; transition: transform .6s ease; }
+    .product-card.shared { outline: 3px solid var(--blue, #2563eb); outline-offset: 2px; }
+    .shared-modal[hidden] { display: none; }
+    .shared-modal { position: fixed; inset: 0; z-index: 1000; background: rgba(5,11,38,.72); display: grid; place-items: center; padding: 16px; }
+    .shared-card { position: relative; background: #fff; color: #0f172a; border-radius: 22px; width: min(440px, 100%); max-height: 92vh; overflow: auto; box-shadow: 0 30px 80px rgba(0,0,0,.45); }
+    .shared-media { position: relative; aspect-ratio: 1 / 1; background: linear-gradient(135deg, #eef4ff, #f8fafc); display: grid; place-items: center; overflow: hidden; border-radius: 22px 22px 0 0; }
+    .shared-media .product-slides img { width: 100%; height: 100%; object-fit: cover; }
+    .shared-body { padding: 18px 20px 22px; display: grid; gap: 10px; }
+    .shared-body h2 { margin: 0; font-size: 22px; }
+    .shared-body p { margin: 0; color: #475569; line-height: 1.5; }
+    .shared-stock { font-weight: 800; color: #16a34a !important; }
+    .shared-stock.out { color: #dc2626 !important; }
+    .shared-close { position: absolute; top: 10px; right: 10px; z-index: 2; width: 38px; height: 38px; border: 0; border-radius: 50%; background: rgba(255,255,255,.92); font-size: 24px; line-height: 1; cursor: pointer; }
     .product-card:hover .product-media img { transform: scale(1.06); }
+    .product-slides { position: absolute; inset: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+    .product-slides::-webkit-scrollbar { display: none; }
+    .product-slides img { flex: 0 0 100%; scroll-snap-align: center; }
+    .product-slides img.on { animation: productPhotoIn 1s cubic-bezier(.2,.8,.2,1) both; }
+    @keyframes productPhotoIn { from { transform: scale(1.14); filter: brightness(.7) saturate(.6); } to { transform: scale(1); filter: none; } }
+    .product-slides img.on { will-change: transform; }
+
+    .product-dots { position: absolute; bottom: 8px; left: 0; right: 0; display: flex; justify-content: center; gap: 5px; pointer-events: none; }
+    .product-dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.65); box-shadow: 0 0 3px rgba(0,0,0,.4); }
+    .product-dots i.on { background: #fff; width: 16px; border-radius: 3px; }
     .product-emoji { font-size: 64px; }
     .product-tag { position: absolute; top: 10px; left: 10px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; color: #fff; }
     .product-tag.hit { background: linear-gradient(120deg, #f97316, #ef4444); }
@@ -420,7 +468,7 @@
     .product-body p { color: var(--muted); font-size: 13px; line-height: 1.4; min-height: 2.8em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     .product-prices { margin-top: auto; padding-top: 6px; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
     .product-price { font-size: 18px; font-weight: 800; color: var(--ink); }
-    .product-price.sale { color: #dc2626; }
+    .product-price.sale { color: #16a34a; }
     .product-old { font-size: 14px; font-weight: 700; color: #dc2626; text-decoration: line-through; text-decoration-thickness: 2px; opacity: .85; }
     .product-sale { position: absolute; top: 10px; right: 10px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 900; color: #fff; background: #dc2626; box-shadow: 0 4px 12px rgba(220,38,38,.35); }
     .shop-more { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 18px; }
@@ -624,7 +672,7 @@
     .contact-call-text { display: grid; line-height: 1.25; }
     .contact-call-text small { font-size: 12px; color: var(--muted); font-weight: 600; }
     .contact-call-text b { font-size: 17px; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
-    .contact-icon { display: inline-flex; flex-direction: column; align-items: center; gap: 8px; text-decoration: none; color: var(--ink); font-size: 13px; font-weight: 700; }
+    .contact-icon { display: inline-flex; flex-direction: column; align-items: center; gap: 8px; text-decoration: none; color: #e8f1ff; font-size: 13px; font-weight: 700; }
     .contact-icon svg { display: block; border-radius: 50%; transition: transform .15s ease, box-shadow .15s ease; }
     .contact-icon-lg svg { width: 64px; height: 64px; box-shadow: 0 10px 24px rgba(15,32,58,.14); }
     .contact-icon-sm svg { width: 36px; height: 36px; }
@@ -780,6 +828,95 @@
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
     }
+
+    /* ---- Неоновая тема: тёмный фон, светящиеся рамки и акценты ---- */
+    body {
+      color: rgba(255,255,255,.86);
+      background:
+        radial-gradient(ellipse at 15% 0%, rgba(61,139,255,.18), transparent 45%),
+        radial-gradient(ellipse at 90% 45%, rgba(34,211,238,.10), transparent 40%),
+        linear-gradient(180deg, var(--navy) 0%, var(--night) 100%);
+      background-attachment: fixed;
+    }
+    .section h2, .contact-card h2, .stat b, .step h3, .price-name, .price-value,
+    .shop-body h3, .product-body h3, .product-price, .faq summary, .install-card h3 { color: #fff; }
+    .section-head p, .stat > span, .step p, .faq details p, .shop-body p,
+    .product-body p, .contact-card p, .price-value small { color: rgba(255,255,255,.66); }
+    .eyebrow { color: #8fc1ff; text-shadow: 0 0 12px rgba(61,139,255,.85); }
+    .section h2 { text-shadow: 0 0 24px rgba(61,139,255,.35); }
+    .stat, .step, .price, .faq details, .shop-card, .contact-card, .product-card, .wash-card {
+      background: linear-gradient(160deg, rgba(14,28,78,.78), rgba(5,11,38,.84));
+      border: 1px solid rgba(61,139,255,.4);
+      box-shadow: inset 0 0 22px rgba(61,139,255,.07), 0 0 26px rgba(61,139,255,.2);
+    }
+    .stat:hover, .step:hover, .price:hover, .faq details:hover, .shop-card:hover, .product-card:hover {
+      border-color: rgba(143,193,255,.95);
+      box-shadow: inset 0 0 22px rgba(61,139,255,.12), 0 0 36px rgba(61,139,255,.45);
+    }
+    .stat b, .stat b span { text-shadow: 0 0 18px rgba(61,139,255,.75); }
+    .step-icon {
+      background: rgba(61,139,255,.16); color: #9cc8ff;
+      border: 1px solid rgba(61,139,255,.55);
+      box-shadow: 0 0 22px rgba(61,139,255,.5);
+    }
+    .faq summary::after { color: #8fc1ff; text-shadow: 0 0 10px rgba(61,139,255,.9); }
+    .shop-media { background: #0b1a4a; }
+    .shop-bonus-chip { background: rgba(34,197,94,.14); color: #86efac; border: 1px solid rgba(34,197,94,.45); }
+    .currency-switch { background: rgba(12,22,58,.85); border-color: rgba(61,139,255,.4); }
+    .shop-dots i { background: rgba(143,193,255,.3); }
+    .shop-dots i.active { box-shadow: 0 0 10px rgba(61,139,255,.9); }
+    .site-footer { border-top: 1px solid rgba(61,139,255,.25); box-shadow: 0 -10px 40px rgba(61,139,255,.12); }
+    .fx-bar, .fx-rates, .fx-source, .fx-note, .fx-source a { color: rgba(255,255,255,.7); }
+    .fx-source a { color: #8fc1ff; }
+    .fx-rates { color: #cfe3ff; }
+
+    /* ---- Анимации: аврора в hero, прогресс прокрутки, свет за курсором, блик на кнопке ---- */
+    .hero { isolation: isolate; }
+    .hero::after {
+      content: ''; position: absolute; inset: -20%; z-index: -1; pointer-events: none;
+      background:
+        radial-gradient(circle at 20% 30%, rgba(61,139,255,.28), transparent 35%),
+        radial-gradient(circle at 80% 70%, rgba(34,211,238,.18), transparent 35%);
+      filter: blur(40px);
+      animation: auroraDrift 14s ease-in-out infinite alternate;
+    }
+    @keyframes auroraDrift { from { transform: translate3d(-4%, -2%, 0) scale(1); } to { transform: translate3d(4%, 3%, 0) scale(1.08); } }
+    .scroll-progress {
+      position: fixed; top: 0; left: 0; z-index: 90; width: 100%; height: 3px; pointer-events: none;
+      transform-origin: 0 50%; transform: scaleX(var(--p, 0));
+      background: linear-gradient(90deg, #3d8bff, #22d3ee);
+      box-shadow: 0 0 12px rgba(61,139,255,.9);
+    }
+    .stat, .step, .price, .shop-card, .contact-card, .faq details {
+      background:
+        radial-gradient(circle 240px at var(--mx, 50%) var(--my, 50%), rgba(61,139,255,.22), transparent 70%),
+        linear-gradient(160deg, rgba(14,28,78,.78), rgba(5,11,38,.84));
+    }
+    .btn-primary { position: relative; overflow: hidden; }
+    .btn-primary::after {
+      content: ''; position: absolute; inset: 0; pointer-events: none;
+      background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,.35) 50%, transparent 65%);
+      transform: translateX(-120%);
+      animation: btnShine 3.6s ease-in-out infinite;
+    }
+    @keyframes btnShine { 0%, 60% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+    @media (prefers-reduced-motion: reduce) {
+      .hero::after, .btn-primary::after { animation: none; }
+      .scroll-progress { display: none; }
+    }
+
+    /* ---- Анимация логотипа RAVIL в шапке и подвале ---- */
+    .brand img { animation: logoFloat 4s ease-in-out infinite, logoGlow 3s ease-in-out infinite; }
+    .brand span {
+      background: linear-gradient(90deg, #fff 0%, #7dd3fc 35%, #fff 50%, #60a5fa 75%, #fff 100%);
+      background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+      animation: logoText 5s linear infinite;
+    }
+    .brand:hover img { animation-duration: 1.2s; }
+    .brand img { will-change: transform, filter; }
+    @keyframes logoFloat { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-3px) rotate(-4deg); } }
+    @keyframes logoGlow { 0%, 100% { filter: drop-shadow(0 0 6px rgba(61,139,255,.5)); } 50% { filter: drop-shadow(0 0 16px rgba(56,189,248,.95)); } }
+    @keyframes logoText { from { background-position: 100% 0; } to { background-position: -100% 0; } }
   </style>
 </head>
 <body>
@@ -955,10 +1092,13 @@
           <div class="eyebrow" data-i18n="pricesEyebrow">Цены на топливо</div>
           <h2 data-i18n="pricesTitle">Актуальные цены</h2>
         </div>
-        <div class="currency-switch" id="currencySwitch" role="group" aria-label="Валюта"{% if not fx %} hidden{% endif %}>
-          <button type="button" data-cur="TJS">смн</button>
-          <button type="button" data-cur="RUB">₽</button>
-          <button type="button" data-cur="USD">$</button>
+        <div class="currency-wrap"{% if not fx %} hidden{% endif %}>
+          <span class="currency-label" data-i18n="pricesIn">Валюта цен</span>
+          <div class="currency-switch" id="currencySwitch" role="group" aria-label="Валюта">
+            <button type="button" data-cur="TJS">смн</button>
+            <button type="button" data-cur="RUB">₽</button>
+            <button type="button" data-cur="USD">$</button>
+          </div>
         </div>
       </div>
       <div class="prices" id="pricesGrid">
@@ -996,11 +1136,25 @@
       {% set featured = (shop_products | selectattr('in_stock') | selectattr('is_hit') | list)
           + (shop_products | selectattr('in_stock') | rejectattr('is_hit') | selectattr('is_new') | list)
           + (shop_products | selectattr('in_stock') | rejectattr('is_hit') | rejectattr('is_new') | list) %}
-      <div class="product-grid">
-        {% for p in featured[:8] %}
-        <article class="product-card">
+      {% if shared_product %}{% set featured = [shared_product] + (featured | rejectattr('id', 'equalto', shared_product.id) | list) %}{% endif %}
+      <div class="shop-search-wrap">
+        <input type="search" id="shopSearch" maxlength="60" autocomplete="off" data-i18n-ph="shopSearchPh" placeholder="Поиск товаров" aria-label="Поиск товаров">
+      </div>
+      {% set used_cats = featured | map(attribute='category_id') | list %}
+      {% set shown_cats = catalog.categories | selectattr('id', 'in', used_cats) | list %}
+      {% if shown_cats | length > 1 %}
+      <div class="shop-cats" id="shopCats" role="group" aria-label="Категории">
+        <button type="button" class="shop-cat active" data-cat="" data-i18n="shopAllCats">Все</button>
+        {% for c in shown_cats %}<button type="button" class="shop-cat" data-cat="{{ c.id }}">{{ (c.emoji or '') ~ ' ' ~ c.name }}</button>{% endfor %}
+      </div>
+      {% endif %}
+      <div class="product-grid" id="productGrid">
+        {% for p in featured %}
+        <article class="product-card{% if shared_product and p.id == shared_product.id %} shared{% endif %}" id="product-{{ p.id }}" tabindex="0" data-search="{{ (p.name ~ ' ' ~ (p.description or '')) | lower }}" data-category="{{ p.category_id or '' }}"{% if loop.index > 8 %} data-extra hidden{% endif %}>
           <div class="product-media">
-            {% if p.photo_url %}<img src="{{ p.photo_url }}" alt="{{ p.name }}" loading="lazy">
+            {% if p.photos and p.photos|length > 1 %}<div class="product-slides">{% for u in p.photos %}<img src="{{ u }}" alt="{{ p.name }}" loading="lazy">{% endfor %}</div>
+            <div class="product-dots">{% for u in p.photos %}<i{% if loop.first %} class="on"{% endif %}></i>{% endfor %}</div>
+            {% elif p.photo_url %}<img src="{{ p.photo_url }}" alt="{{ p.name }}" loading="lazy">
             {% else %}<span class="product-emoji" aria-hidden="true">{{ cat_emoji.get(p.category_id, '🛒') }}</span>{% endif %}
             {% if p.old_price and p.price and (p.old_price | float) > (p.price | float) %}<span class="product-sale">−{{ ((1 - (p.price | float) / (p.old_price | float)) * 100) | round | int }}%</span>{% endif %}
             {% if p.is_hit %}<span class="product-tag hit" data-i18n="shopHit">Хит</span>
@@ -1017,6 +1171,7 @@
         </article>
         {% endfor %}
       </div>
+      <p class="shop-empty" id="shopEmpty" data-i18n="shopSearchEmpty" hidden>Ничего не найдено</p>
       <div class="shop-more">
         <a class="btn btn-primary" href="/mobile">
           <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path stroke-linecap="round" d="M11 18h2"/></svg>
@@ -1247,9 +1402,8 @@
   </a>
   {% for kind in ['telegram', 'whatsapp'] if admin_contacts.get(kind) %}
     <a class="contact-icon" href="{{ admin_contacts[kind] }}" target="_blank" rel="noopener" aria-label="{{ kind | capitalize }}">{{ contact_icon(kind) }}</a>
-  {% else %}
-    {% if admin_contacts.get('email') %}<a class="contact-icon" href="mailto:{{ admin_contacts.email }}" aria-label="Gmail">{{ contact_icon('email') }}</a>{% endif %}
   {% endfor %}
+  {% if admin_contacts.get('email') %}<a class="contact-icon" href="mailto:{{ admin_contacts.email }}" aria-label="Gmail">{{ contact_icon('email') }}</a>{% endif %}
 </div>
 
 <footer class="site-footer">
@@ -1293,7 +1447,7 @@
     const TEXTS = {
       ru: {},
       tg: {
-        shopHit: 'Хит', shopNew: 'Нав', shopAllCatalog: 'Ҳамаи каталог дар барнома', shopBonusNote: 'Бо бонус бармегардонем',
+        shopHit: 'Хит', shopNew: 'Нав', shopAllCats: 'Ҳама', shopAllCatalog: 'Ҳамаи каталог дар барнома', shopSearchPh: 'Ҷустуҷӯи маҳсулот', shopSearchEmpty: 'Чизе ёфт нашуд', buyPromptText: 'Барои идомаи харид ба кабинети шахсӣ ворид шавед.', buyPromptLogin: 'Ба кабинети шахсӣ ворид шавед', buyPromptLater: 'Баъдан', shopBonusNote: 'Бо бонус бармегардонем',
         contactOrAny: 'ё бо маъмур тамос гиред', contactCall: 'Ба маъмур занг задан',
         staffBtn: 'Кормандон', staffLogin: 'Вуруд барои кормандон', staffHint: 'Танҳо барои кормандони RAVIL. Бахшро интихоб кунед — пас аз вуруд он кушода мешавад.', staffCashier: 'Хазина', staffCashierHint: 'Чекҳо, бонусҳои мизоҷон, дархостҳо ба мошиншӯӣ', staffAdmin: 'Идоракунӣ', staffAdminHint: 'Нархҳо, қоидаҳо, ҳисоботҳо, мошиншӯӣ ва мағоза',
         navHow: 'Чӣ тавр кор мекунад', navPrices: 'Нархҳо', navApp: 'Барнома', navFaq: 'Саволҳо', navContact: 'Тамос', photoCredits: 'Акс:', bookCta: 'Барои шустан сабт шудан', bookTitle: 'Сабт ба мошиншӯӣ',
@@ -1320,7 +1474,7 @@
         step1Title: 'Бо рақам ворид шавед', step1Text: 'Барномаи RAVIL-ро кушоед ва рақами телефонро бо рамзи якдафъаина тасдиқ кунед.',
         step2Title: 'QR-кодро нишон диҳед', step2Text: 'Хазинадор ҳангоми пардохт QR-коди шуморо месканад ва бонусҳо фавран ҳисоб мешаванд.',
         step3Title: 'Бо бонус пардохт кунед', step3Text: 'Бонусҳои ҷамъшударо барои сӯзишвории навбатӣ сарф кунед ва бақияро дар барнома назорат кунед.',
-        pricesEyebrow: 'Нархи сӯзишворӣ', pricesTitle: 'Нархҳои ҷорӣ', perLiter: 'л',
+        pricesEyebrow: 'Нархи сӯзишворӣ', pricesTitle: 'Нархҳои ҷорӣ', pricesIn: 'Нарх дар:', perLiter: 'л',
         appEyebrow: 'Барнома', appTitle: 'RAVIL-ро дар телефон насб кунед', appLead: 'QR-код, бақия, таърих ва аксияҳо — ҳамеша дар даст, ҳатто бо интернети суст.',
         androidReady: 'Барномаи RAVIL-ро аз Google Play зеркашӣ кунед.', androidSoon: 'Барнома ба наздикӣ дар Google Play пайдо мешавад. Ҳоло RAVIL-ро дар Chrome кушоед ва «Насб кардани барнома»-ро пахш кунед.',
         iosStep1: 'Сайтро дар Safari кушоед', iosStep2: '«Мубодила»-ро пахш кунед', iosStep3: '«Ба экрани асосӣ»-ро интихоб кунед',
@@ -1333,7 +1487,7 @@
         footerAbout: 'Барномаи бонусии шабакаи АЗС RAVIL.', footerClients: 'Ба мизоҷон', footerPrivacy: 'Сиёсати махфият', footerDeletion: 'Нест кардани аккаунт', footerSupport: 'Дастгирӣ', footerStaff: 'Вуруди кормандон',
       },
       en: {
-        shopHit: 'Hit', shopNew: 'New', shopAllCatalog: 'Full catalog in the app', shopBonusNote: 'Bonus back',
+        shopHit: 'Hit', shopNew: 'New', shopAllCats: 'All', shopAllCatalog: 'Full catalog in the app', shopSearchPh: 'Search products', shopSearchEmpty: 'Nothing found', buyPromptText: 'Sign in to your account to continue your purchase.', buyPromptLogin: 'Sign in to your account', buyPromptLater: 'Later', shopBonusNote: 'Bonus back',
         contactOrAny: 'or contact the administrator', contactCall: 'Call the administrator',
         staffBtn: 'Staff', staffLogin: 'Staff login', staffHint: 'For RAVIL employees only. Choose a section — it opens after you log in.', staffCashier: 'Cashier', staffCashierHint: 'Receipts, client bonuses, car wash requests', staffAdmin: 'Admin panel', staffAdminHint: 'Prices, rules, reports, car wash and shop',
         navHow: 'How it works', navPrices: 'Prices', navApp: 'App', navFaq: 'FAQ', navContact: 'Contact', photoCredits: 'Photos:', bookCta: 'Book a car wash', bookTitle: 'Car wash booking',
@@ -1360,7 +1514,7 @@
         step1Title: 'Sign in with your number', step1Text: 'Open the RAVIL app and confirm your phone number with a one-time code.',
         step2Title: 'Show your QR code', step2Text: 'The cashier scans your QR code at checkout and bonuses are added right away.',
         step3Title: 'Pay with bonuses', step3Text: 'Spend your bonuses on the next fill-ups and track your balance in the app.',
-        pricesEyebrow: 'Fuel prices', pricesTitle: 'Current prices', perLiter: 'l',
+        pricesEyebrow: 'Fuel prices', pricesTitle: 'Current prices', pricesIn: 'Prices in:', perLiter: 'l',
         appEyebrow: 'App', appTitle: 'Install RAVIL on your phone', appLead: 'QR code, balance, history and offers — always at hand, even with a weak connection.',
         androidReady: 'Download the RAVIL app from Google Play.', androidSoon: 'The app is coming to Google Play soon. For now, open RAVIL in Chrome and tap “Install app”.',
         iosStep1: 'Open the site in Safari', iosStep2: 'Tap “Share”', iosStep3: 'Choose “Add to Home Screen”',
@@ -1385,6 +1539,34 @@
     document.querySelectorAll('[data-i18n]').forEach((el) => {
       if (!(el.dataset.i18n in TEXTS.ru)) TEXTS.ru[el.dataset.i18n] = el.textContent.trim();
     });
+    document.querySelectorAll('[data-i18n-ph]').forEach((el) => {
+      if (!(el.dataset.i18nPh in TEXTS.ru)) TEXTS.ru[el.dataset.i18nPh] = el.placeholder;
+    });
+
+    function filterShopProducts() {
+      const input = document.getElementById('shopSearch');
+      const grid = document.getElementById('productGrid');
+      if (!input || !grid) return;
+      const query = input.value.trim().toLowerCase();
+      const activeCat = document.querySelector('#shopCats .shop-cat.active')?.dataset.cat || '';
+      const filtering = !!query || !!activeCat;
+      let shown = 0;
+      grid.querySelectorAll('.product-card').forEach((card) => {
+        const match = (!query || card.dataset.search.includes(query))
+          && (!activeCat || card.dataset.category === activeCat)
+          && (filtering || !card.hasAttribute('data-extra'));
+        card.hidden = !match;
+        if (match) shown++;
+      });
+      document.getElementById('shopEmpty').hidden = shown > 0;
+    }
+    document.getElementById('shopSearch')?.addEventListener('input', filterShopProducts);
+    document.getElementById('shopCats')?.addEventListener('click', (event) => {
+      const btn = event.target.closest('.shop-cat');
+      if (!btn) return;
+      document.querySelectorAll('#shopCats .shop-cat').forEach((b) => b.classList.toggle('active', b === btn));
+      filterShopProducts();
+    });
 
     function apply(lang) {
       const dict = TEXTS[lang] || TEXTS.ru;
@@ -1393,6 +1575,11 @@
         const text = dict[el.dataset.i18n] || TEXTS.ru[el.dataset.i18n];
         if (text) el.textContent = text;
       });
+      document.querySelectorAll('[data-i18n-ph]').forEach((el) => {
+        const text = dict[el.dataset.i18nPh] || TEXTS.ru[el.dataset.i18nPh];
+        if (text) el.placeholder = text;
+      });
+      filterShopProducts();
       const symbol = (CURRENCY[currencyCode] || {})[lang] || currencyCode;
       document.querySelectorAll('[data-currency]').forEach((el) => { el.textContent = symbol; });
       document.querySelectorAll('.lang-switch [data-lang]').forEach((btn) => {
@@ -1421,6 +1608,12 @@
 
     function currentLang() { return document.documentElement.lang || 'ru'; }
     function symbolFor(code) { return (CURRENCY[code] || {})[currentLang()] || code; }
+    const CURRENCY_NAME = {
+      TJS: { ru: 'сомони', tg: 'сомонӣ', en: 'somoni' },
+      RUB: { ru: 'рубль', tg: 'рубл', en: 'ruble' },
+      USD: { ru: 'доллар', tg: 'доллар', en: 'dollar' },
+    };
+    function nameFor(code) { return (CURRENCY_NAME[code] || {})[currentLang()] || code; }
     function numberFmt(value, digits) {
       return Number(value).toLocaleString(currentLang() === 'en' ? 'en-US' : 'ru-RU', { minimumFractionDigits: digits, maximumFractionDigits: digits });
     }
@@ -1456,13 +1649,17 @@
       const switcher = document.getElementById('currencySwitch');
       const hasFx = !!(BASE.fx && BASE.fx.rates);
       bar.hidden = !hasFx;
-      switcher.hidden = !hasFx;
+      switcher.parentElement.hidden = !hasFx;
       if (!hasFx) return;
       const others = ['TJS', 'RUB', 'USD'].filter((code) => code !== BASE.currency);
       document.getElementById('fxRates').textContent = others.map((code) => {
         const value = convert(1, code, BASE.currency);
-        return `1 ${symbolFor(code)} = ${numberFmt(value, value < 1 ? 3 : 2)} ${symbolFor(BASE.currency)}`;
+        return `1 ${nameFor(code)} = ${numberFmt(value, value < 1 ? 3 : 2)} ${nameFor(BASE.currency)}`;
       }).join(' · ');
+      document.querySelectorAll('#currencySwitch [data-cur]').forEach((btn) => {
+        btn.textContent = `${nameFor(btn.dataset.cur)} (${symbolFor(btn.dataset.cur)})`;
+        btn.title = nameFor(btn.dataset.cur);
+      });
       const updated = BASE.fx.updated_at ? new Date(BASE.fx.updated_at) : null;
       document.getElementById('fxUpdated').textContent = updated
         ? `${(TEXTS[currentLang()] || {}).fxUpdated || 'обновлено'} ${updated.toLocaleDateString(currentLang() === 'en' ? 'en-GB' : 'ru-RU')}`
@@ -1779,6 +1976,33 @@
       document.querySelectorAll('.reveal').forEach((el) => el.classList.add('in'));
     }
 
+    // ---- Анимации: прогресс прокрутки и свет за курсором ----
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const bar = document.createElement('div');
+      bar.className = 'scroll-progress';
+      document.body.appendChild(bar);
+      let ticking = false;
+      const updateBar = () => {
+        const max = document.documentElement.scrollHeight - innerHeight;
+        bar.style.setProperty('--p', max > 0 ? (scrollY / max).toFixed(4) : 0);
+        ticking = false;
+      };
+      addEventListener('scroll', () => {
+        if (!ticking) { ticking = true; requestAnimationFrame(updateBar); }
+      }, { passive: true });
+      updateBar();
+
+      if (matchMedia('(hover: hover)').matches) {
+        document.querySelectorAll('.stat, .step, .price, .shop-card, .contact-card, .faq details').forEach((card) => {
+          card.addEventListener('pointermove', (e) => {
+            const r = card.getBoundingClientRect();
+            card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+            card.style.setProperty('--my', (e.clientY - r.top) + 'px');
+          });
+        });
+      }
+    }
+
     // ---- Точки карусели магазина ----
     const shopGrid = document.querySelector('.shop-grid');
     const dots = [...document.querySelectorAll('#shopDots i')];
@@ -1851,6 +2075,103 @@
       setTimeout(accrue, 1400);
       setInterval(accrue, 4800);
     }
+  })();
+</script>
+  {% if shared_product %}
+  <div class="shared-modal" id="sharedModal" role="dialog" aria-modal="true">
+    <div class="shared-card">
+      <button type="button" class="shared-close" id="sharedClose" aria-label="Закрыть">×</button>
+      <div class="shared-media">
+        {% if shared_product.photos %}<div class="product-slides">{% for u in shared_product.photos %}<img src="{{ u }}" alt="{{ shared_product.name }}">{% endfor %}</div>
+        {% if shared_product.photos|length > 1 %}<div class="product-dots">{% for u in shared_product.photos %}<i{% if loop.first %} class="on"{% endif %}></i>{% endfor %}</div>{% endif %}
+        {% else %}<span class="product-emoji" aria-hidden="true">🛒</span>{% endif %}
+      </div>
+      <div class="shared-body">
+        <h2>{{ shared_product.name }}</h2>
+        {% if shared_product.price %}<div class="product-prices">
+          {% if shared_product.old_price and (shared_product.old_price | float) > (shared_product.price | float) %}<s class="product-old" data-shop-price="{{ shared_product.old_price }}">{{ shared_product.old_price }}</s>{% endif %}
+          <span class="product-price" data-shop-price="{{ shared_product.price }}">{{ shared_product.price }}</span>
+        </div>{% endif %}
+        <p class="shared-stock{% if not shared_product.in_stock %} out{% endif %}">{{ 'В наличии' if shared_product.in_stock else 'Нет в наличии' }}</p>
+        {% if shared_product.description %}<p>{{ shared_product.description }}</p>{% endif %}
+        <a class="btn btn-primary" href="/mobile?product={{ shared_product.id }}">Купить</a>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+<script>
+  (() => {
+    const modal = document.getElementById('sharedModal');
+    if (!modal) return;
+    const close = () => { modal.remove(); document.body.style.overflow = ''; };
+    document.body.style.overflow = 'hidden';
+    document.getElementById('sharedClose').addEventListener('click', close);
+    modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+    const box = modal.querySelector('.product-slides');
+    if (box) box.addEventListener('scroll', () => {
+      const i = Math.round(box.scrollLeft / box.clientWidth);
+      modal.querySelectorAll('.product-dots i').forEach((d, k) => d.classList.toggle('on', k === i));
+    }, { passive: true });
+  })();
+</script>
+<script>
+  (() => {
+    const shared = document.querySelector('.product-card.shared');
+    if (shared) setTimeout(() => shared.scrollIntoView({ behavior: 'smooth', block: 'center' }), 400);
+  })();
+  document.querySelectorAll('.product-slides').forEach((box) => {
+    const dots = box.parentElement.querySelectorAll('.product-dots i');
+    box.addEventListener('scroll', () => {
+      const i = Math.round(box.scrollLeft / box.clientWidth);
+      dots.forEach((d, k) => d.classList.toggle('on', k === i));
+      [...box.children].forEach((img, k) => img.classList.toggle('on', k === i));
+    }, { passive: true });
+    box.children[0]?.classList.add('on');
+    if (box.children.length > 1) {
+      setInterval(() => {
+        if (box.matches(':hover')) return;
+        const n = box.children.length;
+        const i = (Math.round(box.scrollLeft / box.clientWidth) + 1) % n;
+        box.scrollTo({ left: i * box.clientWidth, behavior: 'smooth' });
+      }, 4000);
+    }
+  });
+</script>
+  <div class="shared-modal" id="buyPrompt" role="dialog" aria-modal="true" aria-labelledby="buyPromptName" hidden>
+    <div class="shared-card">
+      <button type="button" class="shared-close" id="buyPromptClose" aria-label="Закрыть">×</button>
+      <div class="shared-body">
+        <h2 id="buyPromptName"></h2>
+        <p data-i18n="buyPromptText">Войдите в личный кабинет, чтобы продолжить покупку.</p>
+        <a class="btn btn-primary" id="buyPromptLogin" href="/mobile" data-i18n="buyPromptLogin">Войти в личный кабинет</a>
+        <button type="button" class="buy-later" id="buyPromptLater" data-i18n="buyPromptLater">Позже</button>
+      </div>
+    </div>
+  </div>
+<script>
+  (() => {
+    const prompt = document.getElementById('buyPrompt');
+    const grid = document.getElementById('productGrid');
+    if (!prompt || !grid) return;
+    const close = () => { prompt.hidden = true; document.body.style.overflow = ''; };
+    const open = (card) => {
+      document.getElementById('buyPromptName').textContent = card.querySelector('h3')?.textContent || '';
+      document.getElementById('buyPromptLogin').href = `/mobile?product=${card.id.replace('product-', '')}&auth=login`;
+      prompt.hidden = false;
+      document.body.style.overflow = 'hidden';
+    };
+    grid.addEventListener('click', (e) => {
+      const card = e.target.closest('.product-card');
+      if (card) open(card);
+    });
+    grid.addEventListener('keydown', (e) => {
+      const card = e.target.closest('.product-card');
+      if (card && e.key === 'Enter') open(card);
+    });
+    document.getElementById('buyPromptClose').addEventListener('click', close);
+    document.getElementById('buyPromptLater').addEventListener('click', close);
+    prompt.addEventListener('click', (e) => { if (e.target === prompt) close(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !prompt.hidden) close(); });
   })();
 </script>
 </body>

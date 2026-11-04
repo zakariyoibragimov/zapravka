@@ -59,11 +59,23 @@ async def test_catalog_is_managed_by_admin_and_hidden_until_enabled(client: Asyn
     assert first.status_code == 200 and first.json()["photo_url"].endswith(".webp")
     second = (await client.post(f"/api/admin/shop/products/{cola['id']}/photo", files={"file": ("b.jpg", _jpeg(), "image/jpeg")})).json()
     files = list((isolated_upload_dir / "shop").iterdir())
-    assert len(files) == 1 and second["photo_url"].endswith(files[0].name)
+    assert len(files) == 2 and len(second["photos"]) == 2
+    assert second["photo_url"] == first.json()["photo_url"] == second["photos"][0]["url"]
+    pub = (await client.get("/api/public/landing")).json()["catalog"]["products"]
+    assert next(p for p in pub if p["name"] == "Кола 0.5")["photos"] == [x["url"] for x in second["photos"]]
+    extra = second["photos"][1]["url"].rsplit("/", 1)[-1]
+    covered = (await client.post(f"/api/admin/shop/products/{cola['id']}/photo/cover?name={extra}")).json()
+    assert covered["photo_url"].endswith(extra) and len(covered["photos"]) == 2
+    removed = (await client.delete(f"/api/admin/shop/products/{cola['id']}/photo?name={extra}")).json()
+    assert len(removed["photos"]) == 1
+    assert len(list((isolated_upload_dir / "shop").iterdir())) == 1
+    second = (await client.post(f"/api/admin/shop/products/{cola['id']}/photo", files={"file": ("c.jpg", _jpeg(), "image/jpeg")})).json()
     bad = await client.post(f"/api/admin/shop/products/{cola['id']}/photo", files={"file": ("a.jpg", b"nope", "image/jpeg")})
     assert bad.status_code == 400
     landing = (await client.get("/")).text
     assert "Кола 0.5" in landing and second["photo_url"] in landing
+    shared = (await client.get(f"/?product={cola['id']}")).text
+    assert 'property="og:title" content="Кола 0.5' in shared and f'id="product-{cola["id"]}"' in shared and "product-card shared" in shared
 
     # Изменение цены сразу видно клиентам
     await client.put(f"/api/admin/shop/products/{cola['id']}", json={"category_id": drinks["id"], "name": "Кола 0.5", "price": "8.00"})

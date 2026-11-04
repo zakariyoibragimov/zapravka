@@ -414,7 +414,8 @@ async def _accrue_order_bonus(session: AsyncSession, order: ShopOrder) -> Decima
 
 
 async def admin_update(
-    session: AsyncSession, order_id: int, action: str, admin_name: str, note: Optional[str] = None
+    session: AsyncSession, order_id: int, action: str, admin_name: str, note: Optional[str] = None,
+    actor_type: str = "admin",
 ) -> ShopOrder:
     order = await _get_order(session, order_id, lock=True)
     if action == "paid":
@@ -445,7 +446,7 @@ async def admin_update(
 
             await maybe_reward_referral(session, order.client, order.subtotal)
     await log_action(
-        session, actor_type="admin", actor_name=admin_name,
+        session, actor_type=actor_type, actor_name=admin_name,
         action=f"shop_order_{'paid' if action == 'paid' else new_status}",
         entity_type="shop_order", entity_id=order.id,
         details={k: v for k, v in {"note": order.staff_note, "bonus": _money(order.bonus_amount),

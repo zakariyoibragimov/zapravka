@@ -23,7 +23,7 @@ from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
-from app.db.models import ActionLog, ShopOrder, ShopProduct, WashBooking
+from app.db.models import ActionLog, ShopOrder, ShopProduct, ShopProductPhoto, WashBooking
 from app.services import sms
 from app.services.app_settings import get_setting, set_setting
 from app.services.shop import shop_dir
@@ -66,6 +66,7 @@ async def remove_orphan_uploads(session: AsyncSession) -> int:
     used = {item["id"] for items in photos.values() for item in items}
     removed = _remove_unused_files(showcase_dir(), used, keep=(CREDITS_FILE,))
     product_photos = set((await session.execute(select(ShopProduct.photo).where(ShopProduct.photo.is_not(None)))).scalars())
+    product_photos |= set((await session.execute(select(ShopProductPhoto.filename))).scalars())
     removed += _remove_unused_files(shop_dir(), product_photos)
     return removed
 

@@ -94,6 +94,23 @@
       <button class="btn btn-primary" type="button" id="adminPhoneSave" data-vn="save">Сохранить</button>
     </div>
   </div>
+  <div class="card-body d-flex flex-wrap align-items-end justify-content-between gap-3 border-top">
+    <div style="flex: 1 1 320px">
+      <h6 class="fw-bold mb-1"><i class="bi bi-chat-dots me-1"></i><span data-vn="messengersTitle">WhatsApp и Telegram</span></h6>
+      <div class="text-muted small" data-vn="messengersHint">Кнопки связи в разделе «Помощь» приложения и на сайте. Пустое поле — кнопка скрыта.</div>
+    </div>
+    <div class="d-flex flex-wrap gap-2" style="max-width: 560px; flex: 1 1 360px">
+      <div class="input-group" style="flex: 1 1 200px">
+        <span class="input-group-text"><i class="bi bi-whatsapp"></i></span>
+        <input type="tel" class="form-control" id="adminWhatsapp" maxlength="40" placeholder="+992 90 123 45 67" aria-label="WhatsApp">
+      </div>
+      <div class="input-group" style="flex: 1 1 200px">
+        <span class="input-group-text"><i class="bi bi-telegram"></i></span>
+        <input type="text" class="form-control" id="adminTelegram" maxlength="120" placeholder="@username" aria-label="Telegram">
+      </div>
+      <button class="btn btn-primary" type="button" id="adminMessengersSave" data-vn="save">Сохранить</button>
+    </div>
+  </div>
 </div>
 
 <div class="row g-3 mb-3">
@@ -349,6 +366,21 @@
     }
   });
 
+  document.getElementById('adminMessengersSave').addEventListener('click', async () => {
+    try {
+      const result = await api('PUT', '/api/admin/venue/messengers', {
+        whatsapp: document.getElementById('adminWhatsapp').value,
+        telegram: document.getElementById('adminTelegram').value,
+      });
+      venue.admin_messengers = result;
+      document.getElementById('adminWhatsapp').value = result.whatsapp;
+      document.getElementById('adminTelegram').value = result.telegram;
+      showToast(vn('saved'), 'success');
+    } catch (error) {
+      showToast(error.message, 'danger');
+    }
+  });
+
   // ---- Бонусы за мойку ----
   function bonusMode() { return document.getElementById('bonusModeFixed').checked ? 'fixed' : 'percent'; }
   function renderBonusExample() {
@@ -406,6 +438,8 @@
     document.getElementById('washBays').value = venue.wash_bays || 1;
     renderBonus();
     document.getElementById('adminPhone').value = venue.admin_phone || '';
+    document.getElementById('adminWhatsapp').value = (venue.admin_messengers || {}).whatsapp || '';
+    document.getElementById('adminTelegram').value = (venue.admin_messengers || {}).telegram || '';
     const status = venue.wash_status.status || 'free';
     document.querySelectorAll('[data-status]').forEach((btn) => {
       btn.classList.remove('active-free', 'active-queue', 'active-closed');

@@ -12,7 +12,7 @@ from app.db.session import get_db
 from app.services.app_settings import get_app_currency
 from app.services.fx_rates import fx_payload, refresh_fx_rates
 from app.services.venue import public_venue_data
-from app.services.contacts import admin_contacts, get_admin_phone
+from app.services.contacts import load_admin_contacts
 from app.services.shop import public_catalog
 from app.services.showcase import get_photo_credits, get_showcase_photos
 
@@ -48,7 +48,7 @@ async def public_landing_data(response: Response, db: AsyncSession = Depends(get
         # Для мобильного приложения: фото витрины и контакты для записи на мойку
         "photos": {slot: [item["url"] for item in items] for slot, items in photos.items()},
         "photo_credits": get_photo_credits({"wash": photos.get("wash", [])}),
-        "contacts": admin_contacts(await get_admin_phone(db)),
+        "contacts": await load_admin_contacts(db),
         # Каталог магазина (None, пока администратор не включил раздел)
         "catalog": await public_catalog(db),
     }

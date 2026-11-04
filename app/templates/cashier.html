@@ -347,6 +347,13 @@
       <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger bk-badge" id="bkBadge" hidden>0</span>
     </button>
 
+    <!-- Заказы магазина из мобильного приложения -->
+    <button class="btn btn-sm btn-outline-success position-relative" type="button" id="soButton" hidden
+            data-bs-toggle="modal" data-bs-target="#soModal">
+      <i class="bi bi-bag-check me-1"></i><span>Заказы</span>
+      <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" id="soBadge" hidden>0</span>
+    </button>
+
     <!-- Авторизация кассира -->
     <div id="cashierAuthLoggedOut" class="d-flex align-items-center gap-2">
       <button class="btn btn-sm btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#cashierLoginModal">
@@ -392,6 +399,26 @@
       <span class="summary-chip"><i class="bi bi-dash-circle"></i><span id="shiftSummaryRedeemed">Списано: 0</span></span>
       <span class="summary-chip"><i class="bi bi-fuel-pump"></i><span id="shiftSummaryFuelLiters">Литров: 0</span></span>
       <span class="summary-chip"><i class="bi bi-cash-stack"></i><span id="shiftSummaryFuelAmount">Сумма: 0</span></span>
+    </div>
+  </div>
+</div>
+
+<!-- Модальное окно: заказы магазина -->
+<div class="modal fade" id="soModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-bag-check me-2 text-success"></i>Заказы магазина</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="btn-group mb-3" role="group" id="soFilter">
+          <button type="button" class="btn btn-sm btn-success" data-so="open">Открытые</button>
+          <button type="button" class="btn btn-sm btn-outline-success" data-so="done">Выданные</button>
+          <button type="button" class="btn btn-sm btn-outline-success" data-so="cancelled">Отменённые</button>
+        </div>
+        <div id="soList" class="d-grid gap-3"></div>
+      </div>
     </div>
   </div>
 </div>
@@ -2565,6 +2592,88 @@ function showState(id) {
   setInterval(() => { if (!document.hidden) loadBookings(); }, 15000);
   document.getElementById('bkModal').addEventListener('show.bs.modal', loadBookings);
   window.addEventListener('app:locale-changed', loadBookings);
+
+  // ---- Заказы магазина ----
+  let soFilter = 'open';
+  let soKnownNew = null;
+  const SO_STATUS = { new: ['Новый', 'warning'], confirmed: ['Подтверждён', 'primary'], ready: ['Готов', 'info'], done: ['Выдан', 'success'], cancelled: ['Отменён', 'secondary'] };
+  function soCard(o) {
+    const [label, color] = SO_STATUS[o.status] || [o.status, 'secondary'];
+    const open = ['new', 'confirmed', 'ready'].includes(o.status);
+    const transfer = o.payment_method === 'transfer';
+    let pay = o.payment_method === 'on_site' ? 'Оплата на месте' : o.paid ? 'Оплачено' : o.payment_reported ? 'Чек на проверке' : 'Ждём перевод';
+    const btn = (action, text, cls) => `<button type="button" class="btn btn-sm btn-${cls}" data-so-act="${action}" data-id="${o.id}">${text}</button>`;
+    const actions = [];
+    if (open && transfer && o.has_receipt) actions.push(`<a class="btn btn-sm btn-outline-secondary" href="/api/venue/shop-orders/${o.id}/receipt" target="_blank" rel="noopener">Чек</a>`);
+    if (open && transfer) actions.push(btn('paid', o.paid ? 'Снять оплату' : 'Оплата получена', o.paid ? 'outline-secondary' : 'outline-success'));
+    if (o.status === 'new') actions.push(btn('confirm', 'Принять', 'success'));
+    if (o.status === 'new' || o.status === 'confirmed') actions.push(btn('ready', o.delivery_method === 'delivery' ? 'Отправлен' : 'Готов', 'info'));
+    if (open) actions.push(btn('done', 'Выдан', 'primary'), btn('cancel', 'Отменить', 'outline-danger'));
+    return `<div class="card"><div class="card-body">
+      <div class="d-flex justify-content-between align-items-start gap-2">
+        <div><b>Заказ №${o.id}</b> <span class="badge bg-${color}">${label}</span><div class="small text-muted">${bkEsc(o.phone || '')}${o.client_name ? ' · ' + bkEsc(o.client_name) : ''} · ${bkEsc((o.created_at || '').slice(0, 16).replace('T', ' '))}</div></div>
+        <div class="fw-bold">${bkEsc(o.total)}</div>
+      </div>
+      <div class="small mt-2">${o.items.map((i) => `${bkEsc(i.name)} × ${i.quantity}`).join('<br>')}</div>
+      <div class="small text-muted mt-2">${o.delivery_method === 'delivery' ? '🚚 ' + bkEsc(o.address || 'Доставка') : '🏪 Самовывоз'} · ${pay}${o.comment ? '<br>💬 ' + bkEsc(o.comment) : ''}${o.staff_note ? '<br>📝 ' + bkEsc(o.staff_note) : ''}</div>
+      ${actions.length ? `<div class="d-flex flex-wrap gap-2 mt-3">${actions.join('')}</div>` : ''}
+    </div></div>`;
+  }
+  function soRender(data) {
+    const btn = document.getElementById('soButton');
+    if (!data) { btn.hidden = true; return; }
+    btn.hidden = false;
+    const count = data.summary.new + data.summary.payment_to_check;
+    const badge = document.getElementById('soBadge');
+    badge.hidden = !count;
+    badge.textContent = count;
+    document.getElementById('soList').innerHTML = data.orders.length ? data.orders.map(soCard).join('') : '<div class="text-muted small">Заказов нет</div>';
+    const ids = new Set(data.orders.filter((o) => o.status === 'new').map((o) => o.id));
+    if (soKnownNew && [...ids].some((id) => !soKnownNew.has(id))) { bkBeep(); showToast('Новый заказ из магазина', 'warning'); }
+    if (soFilter === 'open') soKnownNew = ids;
+  }
+  async function soLoad() {
+    try {
+      const r = await fetch(`/api/venue/shop-orders?status=${soFilter}`, { headers: washHeaders(), credentials: 'include', cache: 'no-store' });
+      soRender(r.ok ? await r.json() : null);
+    } catch { /* офлайн */ }
+  }
+  async function soAction(id, action) {
+    let note = null;
+    if (action === 'cancel') {
+      note = window.prompt('Причина отмены (увидит клиент):', '');
+      if (note === null) return;
+    }
+    try {
+      const r = await fetch(`/api/venue/shop-orders/${id}/${action}`, {
+        method: 'POST', credentials: 'include',
+        headers: washHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ note }),
+      });
+      const data = await r.json().catch(() => ({}));
+      showToast(r.ok ? 'Сохранено' : (typeof data.detail === 'string' ? data.detail : 'Ошибка'), r.ok ? 'success' : 'danger');
+    } catch {
+      showToast('Нет связи с сервером', 'danger');
+    }
+    soLoad();
+  }
+  document.getElementById('soList').addEventListener('click', (event) => {
+    const b = event.target.closest('[data-so-act]');
+    if (b) soAction(Number(b.dataset.id), b.dataset.soAct);
+  });
+  document.getElementById('soFilter').addEventListener('click', (event) => {
+    const b = event.target.closest('[data-so]');
+    if (!b) return;
+    soFilter = b.dataset.so;
+    document.querySelectorAll('#soFilter [data-so]').forEach((x) => {
+      x.classList.toggle('btn-success', x === b);
+      x.classList.toggle('btn-outline-success', x !== b);
+    });
+    soLoad();
+  });
+  document.getElementById('soModal').addEventListener('show.bs.modal', soLoad);
+  soLoad();
+  setInterval(() => { if (!document.hidden) soLoad(); }, 15000);
   window.addEventListener('app:locale-changed', loadWashStatus);
 </script>
 {% endblock %}

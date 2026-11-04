@@ -247,6 +247,7 @@ async def build_plan(session: AsyncSession, rows: list[ImportRow], columns: dict
                     stock_qty=row.qty if options.update_stock else None,
                     in_stock=(row.qty is None or row.qty > 0) if options.update_stock else True,
                     is_active=not options.new_hidden, category_id=category.id if category is not None else None,
+                    extra_photos=[],
                 )
                 session.add(new)
                 await session.flush()

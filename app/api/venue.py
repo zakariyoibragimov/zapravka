@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -13,6 +13,14 @@ from app.api.fuel_prices import require_staff
 from app.config import settings
 from app.db.session import get_db
 from app.services.admin_auth import is_admin_authenticated
+from app.services.shop_orders import (
+    OrderError,
+    admin_update as shop_order_update,
+    get_receipt,
+    order_payload,
+    orders_summary,
+    search_orders,
+)
 from app.services.wash_bookings import BookingError, staff_booking_payload, staff_overview, staff_update
 from app.services.venue import VenueError, get_wash_status, set_wash_status
 
@@ -72,3 +80,49 @@ async def staff_wash_booking_action(
     except BookingError as exc:
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
     return staff_booking_payload(booking)
+
+
+# ---- Заказы магазина: кассир видит и обрабатывает их так же, как администратор ---- #
+
+class ShopOrderActionIn(BaseModel):
+    note: Optional[str] = Field(default=None, max_length=300)
+
+
+@router.get("/shop-orders")
+async def staff_shop_orders(
+    status: Optional[str] = Query("open", max_length=20),
+    q: Optional[str] = Query(None, max_length=60),
+    db: AsyncSession = Depends(get_db),
+):
+    return {
+        "orders": [order_payload(o, for_admin=True) for o in await search_orders(db, status, q)],
+        "summary": await orders_summary(db),
+    }
+
+
+@router.get("/shop-orders/{order_id}/receipt")
+async def staff_shop_order_receipt(order_id: int, db: AsyncSession = Depends(get_db)):
+    try:
+        image = await get_receipt(db, order_id)
+    except OrderError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+    return Response(content=image, media_type="image/webp", headers={"Cache-Control": "private, no-store"})
+
+
+@router.post("/shop-orders/{order_id}/{action}")
+async def staff_shop_order_action(
+    order_id: int,
+    action: str,
+    body: Optional[ShopOrderActionIn] = None,
+    db: AsyncSession = Depends(get_db),
+    staff: tuple[str, Optional[int]] = Depends(staff_identity),
+):
+    name, cashier_id = staff
+    try:
+        order = await shop_order_update(
+            db, order_id, action, name, body.note if body else None,
+            actor_type="admin" if cashier_id is None else "cashier",
+        )
+    except OrderError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+    return order_payload(order, for_admin=True)

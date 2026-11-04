@@ -136,6 +136,27 @@ async def test_pickup_on_site_and_client_cancel(client: AsyncClient, db_session:
     assert (await client.post(f"/api/mobile/shop/orders/{second['id']}/cancel", headers=other)).status_code == 404
 
 
+async def test_cashier_handles_shop_orders(client: AsyncClient, db_session: AsyncSession):
+    from tests.test_api_cash import _cashier_headers
+
+    ids = await _setup_shop(client, db_session)
+    headers = await _client_headers(db_session)
+    body = {"items": [{"product_id": ids["cola"], "quantity": 1}], "delivery_method": "pickup", "payment_method": "on_site"}
+    order = (await client.post("/api/mobile/shop/orders", headers=headers, json=body)).json()["order"]
+
+    # Без входа кассира заказов не видно
+    assert (await client.get("/api/venue/shop-orders")).status_code == 401
+
+    cashier = await _cashier_headers(client, db_session)
+    listing = await client.get("/api/venue/shop-orders", headers=cashier)
+    assert listing.status_code == 200 and listing.json()["orders"][0]["id"] == order["id"]
+    assert listing.json()["summary"]["new"] == 1
+
+    assert (await client.post(f"/api/venue/shop-orders/{order['id']}/confirm", headers=cashier, json={})).json()["status"] == "confirmed"
+    done = (await client.post(f"/api/venue/shop-orders/{order['id']}/done", headers=cashier, json={})).json()
+    assert done["status"] == "done" and done["handled_by"] == "Тестовый кассир" and done["paid"] is True
+
+
 async def test_admin_orders_page(client: AsyncClient):
     assert (await client.get("/admin/shop-orders", follow_redirects=False)).status_code in (302, 303, 307)
     await _login_admin(client)

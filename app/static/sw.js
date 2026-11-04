@@ -1,4 +1,4 @@
-const CACHE_NAME = 'azs-bonus-mobile-v40';
+const CACHE_NAME = 'azs-bonus-mobile-v47';
 const API_CACHE_NAME = 'azs-bonus-mobile-api-v3';
 const KEEP_CACHES = [CACHE_NAME, API_CACHE_NAME];
 const APP_SHELL = [

@@ -18,7 +18,7 @@ from app.services.admin_auth import is_admin_authenticated
 from app.services.app_settings import get_app_currency, get_bonus_expiry_months
 from app.services.showcase import get_photo_credits, get_showcase_photos
 from app.services.venue import public_venue_data
-from app.services.contacts import admin_contacts, get_admin_phone
+from app.services.contacts import load_admin_contacts
 from app.services.shop import public_catalog
 from app.services.fx_rates import fx_payload, get_cached_fx_rates
 from app.api.public import active_fuels
@@ -136,10 +136,17 @@ async def landing_page(request: Request, db: AsyncSession = Depends(get_db)):
     ]
 
     showcase_photos = await get_showcase_photos(db)
+    catalog = await public_catalog(db)
+    shared_product = None
+    raw_shared = (request.query_params.get("product") or "").strip()
+    if catalog and raw_shared.isdigit():
+        shared_product = next((p for p in catalog["products"] if p["id"] == int(raw_shared)), None)
     return templates.TemplateResponse(
         request,
         "landing.html",
         {
+            "shared_product": shared_product,
+            "base_url": str(request.base_url).rstrip("/"),
             "fuels": await active_fuels(db),
             "currency": await get_app_currency(db),
             # Без похода в интернет: курсы обновляет фоновая задача, страница берёт сохранённые
@@ -149,8 +156,8 @@ async def landing_page(request: Request, db: AsyncSession = Depends(get_db)):
             "bonus_expiry_months": await get_bonus_expiry_months(db),
             "google_play_url": settings.GOOGLE_PLAY_URL.strip(),
             "support_email": settings.SUPPORT_EMAIL.strip(),
-            "admin_contacts": admin_contacts(await get_admin_phone(db)),
-            "catalog": await public_catalog(db),
+            "admin_contacts": await load_admin_contacts(db),
+            "catalog": catalog,
             "showcase_photos": showcase_photos,
             "photo_credits": get_photo_credits(showcase_photos),
             "venue": await public_venue_data(db),

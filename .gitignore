@@ -32,3 +32,6 @@ local.properties
 
 # Загруженные в админке файлы
 data/
+
+# Карта кода graphify (строится локально)
+graphify-out/

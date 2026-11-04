@@ -10,10 +10,22 @@ from app.config import settings
 from app.services.app_settings import get_setting, set_setting
 
 ADMIN_PHONE_KEY = "admin_phone"
+ADMIN_WHATSAPP_KEY = "admin_whatsapp"
+ADMIN_TELEGRAM_KEY = "admin_telegram"
 
 
 class ContactError(ValueError):
     pass
+
+
+def normalize_telegram(value: Optional[str]) -> str:
+    """@username, t.me-ссылка или номер телефона; пусто — Telegram не показывается."""
+    text = (value or "").strip()
+    if not text:
+        return ""
+    if len(text) > 120 or any(ch.isspace() for ch in text):
+        raise ContactError("Telegram: укажите @username, ссылку t.me или номер телефона без пробелов")
+    return text
 
 
 def normalize_admin_phone(value: Optional[str]) -> str:
@@ -45,10 +57,35 @@ async def set_admin_phone(session: AsyncSession, value: Optional[str]) -> str:
     return phone
 
 
-def admin_contacts(phone: Optional[str] = None) -> dict:
+async def set_admin_messengers(session: AsyncSession, whatsapp: Optional[str], telegram: Optional[str]) -> dict:
+    wa = normalize_admin_phone(whatsapp)
+    tg = normalize_telegram(telegram)
+    await set_setting(session, ADMIN_WHATSAPP_KEY, wa)
+    await set_setting(session, ADMIN_TELEGRAM_KEY, tg)
+    await session.commit()
+    return {"whatsapp": wa, "telegram": tg}
+
+
+async def get_admin_messengers(session: AsyncSession) -> dict:
+    """WhatsApp и Telegram из админки; если в админке не задано — из настроек сервера."""
+    whatsapp = await get_setting(session, ADMIN_WHATSAPP_KEY)
+    telegram = await get_setting(session, ADMIN_TELEGRAM_KEY)
+    if whatsapp is None:
+        whatsapp = settings.ADMIN_WHATSAPP
+    if telegram is None:
+        telegram = settings.ADMIN_TELEGRAM
+    return {"whatsapp": whatsapp or "", "telegram": telegram or ""}
+
+
+async def load_admin_contacts(session: AsyncSession) -> dict:
+    messengers = await get_admin_messengers(session)
+    return admin_contacts(await get_admin_phone(session), whatsapp=messengers["whatsapp"], telegram=messengers["telegram"])
+
+
+def admin_contacts(phone: Optional[str] = None, whatsapp: Optional[str] = None, telegram: Optional[str] = None) -> dict:
     """Ссылки на связь с администратором: Telegram, WhatsApp, почта и телефон для звонка."""
     contacts = {}
-    telegram = settings.ADMIN_TELEGRAM.strip()
+    telegram = (telegram if telegram is not None else settings.ADMIN_TELEGRAM).strip()
     if telegram:
         if telegram.startswith("http"):
             contacts["telegram"] = telegram
@@ -56,9 +93,9 @@ def admin_contacts(phone: Optional[str] = None) -> dict:
             contacts["telegram"] = f"https://t.me/+{telegram.lstrip('+')}"
         else:
             contacts["telegram"] = f"https://t.me/{telegram.lstrip('@')}"
-    whatsapp = "".join(ch for ch in settings.ADMIN_WHATSAPP if ch.isdigit())
-    if whatsapp:
-        contacts["whatsapp"] = f"https://wa.me/{whatsapp}?" + urlencode({"text": "Здравствуйте! Вопрос по RAVIL"})
+    digits = "".join(ch for ch in (whatsapp if whatsapp is not None else settings.ADMIN_WHATSAPP) if ch.isdigit())
+    if digits:
+        contacts["whatsapp"] = f"https://wa.me/{digits}?" + urlencode({"text": "Здравствуйте! Вопрос по RAVIL"})
     email = (settings.ADMIN_EMAIL or settings.SUPPORT_EMAIL).strip()
     if email:
         contacts["email"] = email

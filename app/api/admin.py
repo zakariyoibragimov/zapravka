@@ -43,7 +43,7 @@ from app.services.venue import (
 )
 from app.utils.datetime import to_local_datetime
 from app.services.wash_bookings import BookingError, get_wash_bays, search_bookings, set_booking_enabled, set_wash_bays
-from app.services.contacts import ContactError, get_admin_phone, set_admin_phone
+from app.services.contacts import ContactError, get_admin_messengers, get_admin_phone, set_admin_messengers, set_admin_phone
 from app.services.wash_bonus import WashBonusError, get_wash_bonus_config, set_wash_bonus_config
 from app.services.loyalty import LoyaltyError, get_loyalty_config, loyalty_stats, set_birthday_config, set_referral_config
 from app.db.models import ShopCategory, ShopProduct
@@ -64,6 +64,7 @@ from app.services.shop import (
     check_category_exists,
     delete_product,
     delete_product_photo,
+    make_cover_photo,
     get_category,
     get_product,
     get_shop_enabled,
@@ -916,6 +917,7 @@ async def admin_venue(db: AsyncSession = Depends(get_db)):
         "wash_status": await get_wash_status(db),
         "booking_enabled": await get_booking_enabled(db),
         "admin_phone": await get_admin_phone(db),
+        "admin_messengers": await get_admin_messengers(db),
         "wash_bays": await get_wash_bays(db),
         "wash_bonus": await get_wash_bonus_config(db),
         "wash_services": [wash_service_payload(s) for s in services],
@@ -1017,6 +1019,26 @@ async def admin_update_wash_bonus(body: WashBonusIn, db: AsyncSession = Depends(
 
 class AdminPhoneIn(BaseModel):
     phone: Optional[str] = Field(default=None, max_length=40)
+
+
+class AdminMessengersIn(BaseModel):
+    whatsapp: Optional[str] = Field(default=None, max_length=40)
+    telegram: Optional[str] = Field(default=None, max_length=120)
+
+
+@router.put("/venue/messengers")
+async def admin_update_messengers(body: AdminMessengersIn, db: AsyncSession = Depends(get_db)):
+    """WhatsApp и Telegram администратора: кнопки связи в поддержке приложения и на сайте."""
+    try:
+        saved = await set_admin_messengers(db, body.whatsapp, body.telegram)
+    except ContactError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    await log_action(
+        db, actor_type="admin", actor_name=_admin_actor_name(), action="admin_messengers_updated",
+        entity_type="setting", details=saved,
+    )
+    await db.commit()
+    return saved
 
 
 @router.put("/venue/phone")
@@ -1302,7 +1324,7 @@ async def admin_shop_create_product(body: ShopProductIn, db: AsyncSession = Depe
         await check_category_exists(db, body.category_id)
     except ShopError as exc:
         raise _shop_error(exc) from exc
-    product = ShopProduct()
+    product = ShopProduct(extra_photos=[])
     _apply_product(product, body)
     db.add(product)
     await db.commit()
@@ -1345,18 +1367,32 @@ async def admin_shop_product_photo(product_id: int, file: UploadFile = File(...)
     except ShopError as exc:
         raise _shop_error(exc) from exc
     await _log_shop(db, "shop_product_photo_uploaded", product_id)
-    return {"photo_url": url}
+    return product_payload(product)
 
 
 @router.delete("/shop/products/{product_id}/photo")
-async def admin_shop_product_photo_delete(product_id: int, db: AsyncSession = Depends(get_db)):
+async def admin_shop_product_photo_delete(
+    product_id: int, name: Optional[str] = Query(None, max_length=80), db: AsyncSession = Depends(get_db)
+):
     try:
         product = await get_product(db, product_id)
+        await delete_product_photo(db, product, name)
     except ShopError as exc:
         raise _shop_error(exc) from exc
-    await delete_product_photo(db, product)
     await _log_shop(db, "shop_product_photo_deleted", product_id)
-    return {"ok": True}
+    return {"ok": True, **product_payload(product)}
+
+
+@router.post("/shop/products/{product_id}/photo/cover")
+async def admin_shop_product_photo_cover(
+    product_id: int, name: str = Query(..., max_length=80), db: AsyncSession = Depends(get_db)
+):
+    try:
+        product = await get_product(db, product_id)
+        await make_cover_photo(db, product, name)
+    except ShopError as exc:
+        raise _shop_error(exc) from exc
+    return product_payload(product)
 
 
 # ---- Магазин: заказы и оплата ------------------------------------------------- #

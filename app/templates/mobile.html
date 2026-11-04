@@ -1164,6 +1164,12 @@
       border-color: #e6ebf2;
       box-shadow: var(--shadow-soft);
     }
+    .shop-search[hidden],
+    .shop-cats[hidden],
+    .shop-products[hidden],
+    #shopPromosBlock[hidden] {
+      display: none !important;
+    }
 
     .balance-card {
       border-radius: 22px;
@@ -2525,6 +2531,20 @@
       .logo-ring { animation-duration: 3s !important; animation-iteration-count: infinite !important; }
     }
 
+    /* ===== Логотип в шапке приложения: анимируется на всех устройствах, даже при «уменьшить движение» ===== */
+    .app-brand img { animation: ravil-mark-glow 5.6s ease-in-out infinite, appLogoFloat 4s ease-in-out infinite !important; }
+    html:not([data-theme="neon"]) .app-brand span {
+      background: linear-gradient(90deg, #fff 0%, #7dd3fc 35%, #fff 50%, #60a5fa 75%, #fff 100%);
+      background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+      animation: appLogoText 5s linear infinite;
+    }
+    @keyframes appLogoFloat { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-3px) rotate(-4deg); } }
+    @keyframes appLogoText { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+    @media (prefers-reduced-motion: reduce) {
+      .app-brand img { animation-duration: 5.6s, 4s !important; animation-iteration-count: infinite !important; }
+      html:not([data-theme="neon"]) .app-brand span { animation-duration: 5s !important; animation-iteration-count: infinite !important; }
+    }
+
     /* ===== Подсказка «Установить на iPhone» ===== */
     .ios-install {
       position: fixed; left: 0; right: 0; bottom: 0; z-index: 3500; display: flex; flex-direction: column; align-items: center;
@@ -2676,12 +2696,49 @@
     .shop-item-media { position: relative; aspect-ratio: 1 / 1; display: grid; place-items: center; background: linear-gradient(135deg, #eef4ff, #f8fafc); }
     .shop-item-media img { width: 100%; height: 100%; object-fit: cover; }
     .shop-item-emoji { font-size: 52px; }
+    .shop-item-media, .shop-item-name { cursor: pointer; }
+    .shop-fav { position: absolute; bottom: 8px; right: 8px; width: 34px; height: 34px; border: 0; border-radius: 50%; background: rgba(255,255,255,.9); color: #dc2626; font-size: 18px; line-height: 1; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
+    .shop-load-error { grid-column: 1 / -1; text-align: center; padding: 28px 12px; color: var(--muted); display: grid; gap: 12px; justify-items: center; }
+    .shop-retry { border: 0; border-radius: 12px; padding: 10px 22px; font: inherit; font-weight: 800; color: #fff; background: var(--blue); cursor: pointer; }
+    .prod-sheet { position: relative; max-height: 90vh; overflow-y: auto; padding: 0 0 18px; }
+    .prod-close { position: absolute; top: 10px; right: 10px; z-index: 2; width: 36px; height: 36px; border: 0; border-radius: 50%; background: rgba(255,255,255,.92); font-size: 16px; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
+    .prod-media { position: relative; aspect-ratio: 1 / 1; display: grid; place-items: center; background: linear-gradient(135deg, #eef4ff, #f8fafc); border-radius: 22px 22px 0 0; overflow: hidden; font-size: 96px; }
+    .prod-media img { width: 100%; height: 100%; object-fit: cover; }
+    .prod-gallery { position: absolute; inset: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+    .prod-gallery::-webkit-scrollbar { display: none; }
+    .prod-gallery img { flex: 0 0 100%; scroll-snap-align: center; }
+    .prod-dots { position: absolute; bottom: 10px; left: 0; right: 0; display: flex; justify-content: center; gap: 6px; pointer-events: none; }
+    .prod-dots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,.6); box-shadow: 0 0 3px rgba(0,0,0,.4); }
+    .prod-dots i.on { background: #fff; width: 18px; border-radius: 4px; }
+    .prod-info { padding: 14px 18px 0; display: grid; gap: 8px; }
+    .prod-name { font-size: 19px; font-weight: 900; color: var(--ink); }
+    .prod-desc { font-size: 14px; color: var(--muted); line-height: 1.5; white-space: pre-line; }
+    .prod-stock { font-size: 13px; font-weight: 800; color: #16a34a; }
+    .prod-stock.out { color: #dc2626; }
+    .prod-share { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 14px; }
+    .prod-share button { width: 46px; height: 46px; border: 0; border-radius: 50%; display: grid; place-items: center; color: #fff; }
+    .prod-share button svg { width: 24px; height: 24px; }
+    .prod-share .wa { background: #25d366; }
+    .prod-share .tg { background: #229ed9; }
+    .prod-share .cp { background: #eef2f7; color: #334155; }
+    .order-timeline { display: flex; align-items: flex-start; gap: 0; margin: 6px 0 2px; }
+    .order-timeline .tl-step { flex: 1; text-align: center; font-size: 10px; line-height: 1.2; color: var(--muted); position: relative; }
+    .order-timeline .tl-step i { display: block; width: 14px; height: 14px; margin: 0 auto 4px; border-radius: 50%; background: rgba(100,116,139,.3); position: relative; z-index: 1; }
+    .order-timeline .tl-step::before { content: ''; position: absolute; top: 6px; right: 50%; width: 100%; height: 2px; background: rgba(100,116,139,.3); }
+    .order-timeline .tl-step:first-child::before { display: none; }
+    .order-timeline .tl-step.done i, .order-timeline .tl-step.done::before { background: #16a34a; }
+    .order-timeline .tl-step.done { color: var(--ink); }
+    .order-timeline .tl-step.now i { box-shadow: 0 0 0 4px rgba(37,99,235,.2); background: #2563eb; }
+    .order-timeline .tl-step.now { color: var(--ink); font-weight: 800; }
+    .cart-terms { font-size: 12px; color: var(--muted); line-height: 1.45; display: grid; gap: 4px; }
+    .shop-order-repeat { border: 0; border-radius: 10px; padding: 8px 14px; font: inherit; font-size: 13px; font-weight: 800; color: var(--blue); background: rgba(37,99,235,.1); cursor: pointer; }
     .shop-item-tag { position: absolute; top: 8px; left: 8px; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; color: #fff; }
     .shop-item-tag.hit { background: linear-gradient(120deg, #f97316, #ef4444); }
     .shop-item-tag.new { background: linear-gradient(120deg, #22c55e, #16a34a); }
     /* Карточки одной высоты: название и описание — по 2 строки, цена и кнопка всегда внизу на одном уровне */
     .shop-item-body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 3px; flex: 1; }
     .shop-item-name { font-size: 14px; font-weight: 800; color: var(--ink); line-height: 1.25; min-height: 2.5em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .shop-item-left { font-size: 11px; font-weight: 700; color: #c2410c; }
     .shop-item-desc { font-size: 12px; color: var(--muted); line-height: 1.35; min-height: 2.7em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     .shop-item-foot { margin-top: auto; padding-top: 6px; min-height: 40px; display: flex; align-items: flex-end; justify-content: space-between; gap: 6px; }
     .shop-item-prices { justify-content: flex-end; min-height: 34px; }
@@ -2694,23 +2751,26 @@
     .shop-item-price { font-size: 16px; font-weight: 900; color: var(--blue); }
     .shop-item-prices { display: flex; flex-direction: column; line-height: 1.15; }
     .shop-item-old { font-size: 12px; font-weight: 700; color: #dc2626; text-decoration: line-through; text-decoration-color: #dc2626; text-decoration-thickness: 2px; }
-    .shop-item-prices.sale .shop-item-price { color: #dc2626; }
+    .shop-item-prices.sale .shop-item-price { color: #16a34a; }
     .shop-item.out .shop-item-sale { display: none; }
     .shop-item-sale { position: absolute; top: 8px; right: 8px; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 900; color: #fff; background: #dc2626; box-shadow: 0 4px 12px rgba(220,38,38,.35); }
     html[data-theme="neon"] .shop-item-old { color: #f87171; text-decoration-color: #f87171; }
-    html[data-theme="neon"] .shop-item-prices.sale .shop-item-price { color: #fca5a5; }
+    html[data-theme="neon"] .shop-item-prices.sale .shop-item-price { color: #4ade80; }
     .shop-item-bonus { font-size: 11px; font-weight: 800; color: #15803d; }
     .shop-item.out .shop-item-media { filter: grayscale(1); opacity: .55; }
+    .shop-fav, .shop-item-sale, .shop-item-tag { z-index: 2; }
     .shop-item.out::after {
       content: attr(data-out); position: absolute; top: 8px; right: 8px; padding: 3px 9px; border-radius: 999px;
       background: rgba(15,23,42,.75); color: #fff; font-size: 11px; font-weight: 800;
     }
     /* Корзина */
-    .shop-add { margin-top: 8px; width: 100%; border: 0; border-radius: 12px; padding: 9px 8px; font: inherit; font-size: 13px; font-weight: 800; color: #fff; background: linear-gradient(120deg, #2563eb, #1d4ed8); cursor: pointer; box-shadow: 0 6px 14px rgba(37,99,235,.25); }
+    .shop-add { margin-top: 6px; width: 100%; border: 0; border-radius: 10px; padding: 0 10px; height: 36px; font: inherit; font-size: 13px; font-weight: 700; color: #1d4ed8; background: #e8f0ff; cursor: pointer; transition: background .15s, color .15s; }
+    .shop-add:hover { background: #2563eb; color: #fff; }
     .shop-add:active { transform: scale(.97); }
-    .shop-qty { margin-top: 8px; display: flex; align-items: center; justify-content: space-between; border-radius: 12px; background: #eef4ff; padding: 3px; }
-    .shop-qty button { width: 34px; height: 34px; border: 0; border-radius: 10px; background: #fff; color: #1d4ed8; font-size: 20px; font-weight: 800; cursor: pointer; box-shadow: 0 2px 6px rgba(15,32,58,.08); }
-    .shop-qty span { font-weight: 900; color: var(--text); }
+    .shop-qty { margin-top: 6px; height: 36px; display: flex; align-items: center; justify-content: space-between; border-radius: 10px; background: #2563eb; padding: 0 4px; }
+    .shop-qty button { width: 30px; height: 30px; border: 0; border-radius: 8px; background: transparent; color: #fff; font-size: 20px; font-weight: 700; line-height: 1; cursor: pointer; }
+    .shop-qty span { font-weight: 800; font-size: 14px; color: #fff; }
+    .prod-info .shop-add, .prod-info .shop-qty { height: 44px; }
     .cart-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(max(12px, env(safe-area-inset-bottom, 0px)) + 86px); z-index: 900; width: min(calc(100% - 32px), 520px);
       display: flex; align-items: center; gap: 12px; padding: 12px 16px; border: 0; border-radius: 18px; font: inherit; color: #fff; cursor: pointer;
       background: linear-gradient(120deg, #2563eb, #1e40af); box-shadow: 0 14px 30px rgba(30,64,175,.4); animation: fadeUp .25s ease; }
@@ -2795,7 +2855,54 @@
     .pay-steps { text-align: left; margin: 8px 0 0; padding-left: 20px; font-size: 13px; color: var(--muted); line-height: 1.5; }
     html[data-theme="neon"] .pay-file.ok { background: rgba(34,197,94,.12); color: #86efac; border-color: rgba(134,239,172,.5); }
     .shop-orders { display: grid; gap: 10px; margin-bottom: 16px; }
-    .shop-order { background: var(--card); border-radius: 18px; padding: 12px 14px; box-shadow: var(--shadow-soft); display: grid; gap: 6px; border-left: 4px solid #f59e0b; }
+    .shop-orders-toggle {
+      width: 100%;
+      margin-top: 2px;
+      padding: 11px 14px;
+      border: 1px solid rgba(37, 99, 235, .18);
+      border-radius: 12px;
+      background: rgba(37, 99, 235, .07);
+      color: #245fc5;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .shop-orders-toggle:hover { background: rgba(37, 99, 235, .12); }
+    .shop-view-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      margin: 4px 0 16px;
+      padding: 4px;
+      border-radius: 14px;
+      background: rgba(148, 163, 184, .14);
+    }
+    .shop-view-btn {
+      border: 0;
+      border-radius: 11px;
+      padding: 10px 12px;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .shop-view-btn.active {
+      background: var(--card);
+      color: var(--blue);
+      box-shadow: 0 3px 10px rgba(15, 23, 42, .08);
+    }
+    .shop-order { position: relative; background: var(--card); border-radius: 18px; padding: 12px 14px; box-shadow: var(--shadow-soft); display: grid; gap: 6px; border-left: 4px solid #f59e0b; }
+    .shop-order-summary { display: grid; gap: 5px; cursor: pointer; list-style: none; }
+    .shop-order-summary::-webkit-details-marker { display: none; }
+    .shop-order-summary::after { content: '⌄'; position: absolute; right: 12px; top: 13px; color: var(--muted); font-size: 18px; line-height: 1; transition: transform .18s ease; }
+    .shop-order[open] .shop-order-summary::after { transform: rotate(180deg); }
+    .shop-order-details { display: grid; gap: 6px; padding-top: 6px; }
+    .shop-order-summary .shop-order-head { padding-right: 22px; }
+    .shop-order-summary .shop-order-status { padding-right: 22px; }
+    .shop-order-summary-meta { color: var(--muted); font-size: 12px; line-height: 1.3; }
     .shop-order.st-confirmed { border-left-color: #3b82f6; }
     .shop-order.st-ready { border-left-color: #8b5cf6; }
     .shop-order.st-done { border-left-color: #22c55e; }
@@ -2821,6 +2928,9 @@
     html[data-theme="neon"] .cart-line-img { background: rgba(255,255,255,.05); }
     html[data-theme="neon"] .shop-order { background: var(--card) !important; border-top: 1px solid var(--border); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); }
     html[data-theme="neon"] .shop-order-note, html[data-theme="neon"] .pay-file { background: rgba(59,130,246,.12); color: #93c5fd; border-color: rgba(147,197,253,.4); }
+    html[data-theme="neon"] .shop-orders-toggle { background: rgba(59,130,246,.12); color: #93c5fd; border-color: rgba(147,197,253,.3); }
+    html[data-theme="neon"] .shop-view-switch { background: rgba(255,255,255,.08); }
+    html[data-theme="neon"] .shop-view-btn.active { background: rgba(59,130,246,.2); color: #93c5fd; }
     html[data-theme="neon"] .cart-error { background: rgba(239,68,68,.15); color: #fca5a5; }
     .shop-empty { grid-column: 1 / -1; padding: 24px; text-align: center; color: var(--muted); font-size: 14px; background: var(--card); border-radius: 18px; }
     html[data-theme="neon"] .shop-item { background: var(--card) !important; border: 1px solid var(--border); box-shadow: var(--shadow-soft) !important; }
@@ -3231,6 +3341,13 @@
       <button type="button" class="sheet-btn" id="sheetConfirmBtn"></button>
       <button type="button" class="sheet-btn sheet-btn-cancel" id="sheetCancelBtn" onclick="closeSheet()"></button>
     </div>
+  </div>
+</div>
+
+<div id="productSheet" class="sheet-backdrop" hidden onclick="if (event.target === this) closeProduct()">
+  <div class="sheet prod-sheet" role="dialog" aria-modal="true">
+    <button type="button" class="prod-close" onclick="closeProduct()" aria-label="Close">✕</button>
+    <div id="productBody"></div>
   </div>
 </div>
 
@@ -3677,9 +3794,9 @@
     <div id="tab-shop" class="tab-page content">
       <div class="section-title" id="mShopTitle">Магазин</div>
       <div class="shop-bonus-note" id="shopBonusNote" hidden></div>
-      <div id="shopOrdersBlock" hidden>
-        <div class="section-title" id="mShopOrdersTitle">Мои заказы</div>
-        <div class="shop-orders" id="shopOrders"></div>
+      <div class="shop-view-switch" role="tablist" aria-label="Раздел магазина">
+        <button type="button" class="shop-view-btn active" id="shopCatalogViewBtn" data-shop-view="catalog" role="tab" aria-selected="true">Каталог</button>
+        <button type="button" class="shop-view-btn" id="shopOrdersViewBtn" data-shop-view="orders" role="tab" aria-selected="false">Мои заказы</button>
       </div>
       <div id="shopPromosBlock" hidden>
         <div class="mw-promos" id="shopPromos"></div>
@@ -3690,6 +3807,9 @@
       </div>
       <div class="shop-cats" id="shopCats"></div>
       <div class="shop-products" id="shopProducts"><div class="qr-loader" style="margin:24px auto;"></div></div>
+      <div id="shopOrdersBlock" hidden>
+        <div class="shop-orders" id="shopOrders"></div>
+      </div>
     </div>
 
     <!-- Корзина — отдельная страница -->
@@ -3777,15 +3897,16 @@
         <div class="support-badge">24/7</div>
       </div>
       <div class="support-links">
-        <a class="support-chip" href="mailto:remix_993@mail.ru">
+        <a class="support-chip" id="mSupportEmail" href="mailto:remix_993@mail.ru">
           <span class="support-chip-icon" aria-hidden="true">
             <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16v12H4z"/><path stroke-linecap="round" stroke-linejoin="round" d="m4 7 8 6 8-6"/></svg>
           </span>
           <span class="support-chip-copy">
             <span class="support-chip-label" id="mSupportEmailLabel">Почта</span>
-            <span class="support-chip-value">remix_993@mail.ru</span>
+            <span class="support-chip-value" id="mSupportEmailValue">remix_993@mail.ru</span>
           </span>
         </a>
+        <span id="mSupportMessengers" class="support-messengers" style="display:contents"></span>
         <a class="support-chip support-chip-policy" href="/privacy" target="_blank" rel="noopener">
           <span class="support-chip-icon" aria-hidden="true">
             <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 4v5c0 5-3.5 7.5-7 9-3.5-1.5-7-4-7-9V7l7-4z"/><path stroke-linecap="round" stroke-linejoin="round" d="M9.5 12.5 11 14l3.5-4"/></svg>
@@ -4073,6 +4194,9 @@
   Object.assign(MOBILE_TEXTS.ru, {"cartItemsTitle": "Товары", "cartClear": "Очистить", "cartClearTitle": "Очистить корзину?", "cartPiece": "шт."});
   Object.assign(MOBILE_TEXTS.en, {"cartItemsTitle": "Items", "cartClear": "Clear", "cartClearTitle": "Clear the cart?", "cartPiece": "pc"});
   Object.assign(MOBILE_TEXTS.tg, {"cartItemsTitle": "Молҳо", "cartClear": "Тоза кардан", "cartClearTitle": "Сабадро тоза кунем?", "cartPiece": "дона"});
+  Object.assign(MOBILE_TEXTS.ru, {"shopLoadError": "Не удалось загрузить магазин. Проверьте интернет.", "shopRetry": "Повторить", "shopFavs": "Избранное", "shopFavEmpty": "В избранном пока пусто. Нажмите ♡ на товаре.", "prodClose": "Закрыть", "prodInStock": "В наличии", "nextProductHint": "Зарегистрируйтесь или войдите — и сразу вернёмся к товару, чтобы оформить покупку", "prodShare": "Поделиться:", "prodCopyLink": "Ссылка", "prodLinkCopied": "Ссылка скопирована", "prodLeft": "Осталось {n} шт", "prodInStockQty": "В наличии: {n} шт", "prodOutStock": "Нет в наличии", "orderRepeat": "Повторить заказ", "orderRepeatDone": "Товары добавлены в корзину", "orderRepeatNone": "Эти товары сейчас недоступны", "cartTermsTitle": "Условия заказа", "cartTermsPay": "Оплата переводом: после заказа пришлите чек — заказ соберут после проверки.", "cartTermsCancel": "Отменить заказ можно, пока он «Новый» и не оплачен.", "cartTermsPickup": "Самовывоз — на АЗС, о готовности сообщим в приложении."});
+  Object.assign(MOBILE_TEXTS.en, {"shopLoadError": "Could not load the shop. Check your connection.", "shopRetry": "Retry", "shopFavs": "Favorites", "shopFavEmpty": "No favorites yet. Tap ♡ on a product.", "prodClose": "Close", "prodInStock": "In stock", "nextProductHint": "Sign up or log in — we will take you straight back to the product to buy it", "prodShare": "Share:", "prodCopyLink": "Link", "prodLinkCopied": "Link copied", "prodLeft": "Only {n} left", "prodInStockQty": "In stock: {n} pcs", "prodOutStock": "Out of stock", "orderRepeat": "Order again", "orderRepeatDone": "Items added to the cart", "orderRepeatNone": "These items are unavailable now", "cartTermsTitle": "Order terms", "cartTermsPay": "Pay by transfer: send the receipt after ordering — the order is packed after the check.", "cartTermsCancel": "You can cancel while the order is New and unpaid.", "cartTermsPickup": "Pickup at the station — we will notify you in the app when it is ready."});
+  Object.assign(MOBILE_TEXTS.tg, {"shopLoadError": "Мағоза бор нашуд. Интернетро санҷед.", "shopRetry": "Такрор", "shopFavs": "Дӯстдошта", "shopFavEmpty": "Ҳоло холист. ♡-ро пахш кунед.", "prodClose": "Пӯшидан", "prodInStock": "Дастрас аст", "nextProductHint": "Сабти ном кунед ё ворид шавед — ба маҳсулот бармегардем, то харид кунед", "prodShare": "Мубодила:", "prodCopyLink": "Истинод", "prodLinkCopied": "Истинод нусха шуд", "prodLeft": "Танҳо {n} дона монд", "prodInStockQty": "Дастрас аст: {n} дона", "prodOutStock": "Нест", "orderRepeat": "Такрори фармоиш", "orderRepeatDone": "Молҳо ба сабад илова шуданд", "orderRepeatNone": "Ин молҳо ҳоло дастрас нестанд", "cartTermsTitle": "Шартҳои фармоиш", "cartTermsPay": "Пардохт бо интиқол: баъд аз фармоиш чек фиристед — фармоиш баъди тафтиш ҷамъ мешавад.", "cartTermsCancel": "Фармоишро то ҳолати «Нав» ва пардохтнашуда бекор кардан мумкин аст.", "cartTermsPickup": "Бо худ гирифтан дар АГС — дар барнома хабар медиҳем."});
   function mt(key, replacements = {}) {
     let value = (MOBILE_TEXTS[mobileLang()] && MOBILE_TEXTS[mobileLang()][key]) || MOBILE_TEXTS.ru[key] || key;
     for (const [name, replacement] of Object.entries(replacements)) value = value.replaceAll(`{${name}}`, replacement);
@@ -5013,6 +5137,9 @@
       if (params.get('next') === 'wash') {
         sessionStorage.setItem(NEXT_KEY, JSON.stringify({ tab: 'wash', service: Number(params.get('service')) || null }));
         history.replaceState(history.state, '', location.pathname);
+      } else if (Number(params.get('product')) > 0) {
+        sessionStorage.setItem(NEXT_KEY, JSON.stringify({ tab: 'product', product: Number(params.get('product')) }));
+        history.replaceState(history.state, '', location.pathname);
       }
     } catch (e) {}
   })();
@@ -5021,7 +5148,14 @@
   }
   function openPendingNext() {
     const next = pendingNext();
-    if (!next || next.tab !== 'wash') return;
+    if (!next) return;
+    if (next.tab === 'product') {
+      try { sessionStorage.removeItem(NEXT_KEY); } catch (e) {}
+      switchTab('shop');
+      loadShopTab().then(() => { if (shopProductById(next.product)) openProduct(next.product); });
+      return;
+    }
+    if (next.tab !== 'wash') return;
     try { sessionStorage.removeItem(NEXT_KEY); } catch (e) {}
     if (next.service) washSelectedId = next.service;
     switchTab('wash');
@@ -5029,6 +5163,11 @@
     setTimeout(() => document.getElementById('mwBook')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 900);
   }
   document.getElementById('nextWashHint').hidden = !pendingNext();
+  if (pendingNext()?.tab === 'product') {
+    document.getElementById('mNextWashHint').textContent = mt('nextProductHint');
+    document.querySelector('#nextWashHint > span')?.replaceChildren('🛒');
+    if (!localStorage.getItem('azs_token')) authMode = 'register';
+  }
 
   async function enterApp() {
     document.getElementById('screen-login').classList.remove('active');
@@ -5069,6 +5208,7 @@
     if (shopOrdersConfig) loadShopOrders();
     renderReferralField();
     renderBirthdayHints();
+    if (!venueData) loadWashTab();
     if (data.code_delivery === 'send' || data.code_delivery === 'cashier') {
       codeDelivery = data.code_delivery;
       document.getElementById('mPhoneHint').textContent = mt(codeDelivery === 'send' ? 'phoneHintSend' : 'phoneHint');
@@ -5441,7 +5581,24 @@
     washLastPrices = Object.fromEntries(services.map((s) => [s.id, s.price]));
     venueData = data;
     renderWashTab();
+    renderSupportContacts();
     loadWashBookings();
+  }
+
+  function renderSupportContacts() {
+    const contacts = (venueData && venueData.contacts) || {};
+    const email = document.getElementById('mSupportEmail');
+    if (contacts.email) {
+      email.href = `mailto:${contacts.email}`;
+      document.getElementById('mSupportEmailValue').textContent = contacts.email;
+    }
+    const chips = [];
+    if (contacts.whatsapp) chips.push(['whatsapp', contacts.whatsapp, 'WhatsApp', 'Написать в WhatsApp']);
+    if (contacts.telegram) chips.push(['telegram', contacts.telegram, 'Telegram', 'Написать в Telegram']);
+    document.getElementById('mSupportMessengers').innerHTML = chips.map(([kind, href, value, label]) =>
+      `<a class="support-chip support-chip-${kind}" href="${escapeHtml(href)}" target="_blank" rel="noopener">` +
+      `<span class="support-chip-copy"><span class="support-chip-label">${escapeHtml(label)}</span>` +
+      `<span class="support-chip-value">${escapeHtml(value)}</span></span></a>`).join('');
   }
 
   // Сколько бонусов клиент получит за услугу по условиям администратора
@@ -5573,6 +5730,23 @@
   let shopEnabled = false;
   let shopCategory = 'all';
   let shopQuery = '';
+  let shopView = 'catalog';
+  function updateShopViewUI() {
+    const catalogView = shopView === 'catalog';
+    document.getElementById('shopCatalogViewBtn').classList.toggle('active', catalogView);
+    document.getElementById('shopOrdersViewBtn').classList.toggle('active', !catalogView);
+    document.getElementById('shopCatalogViewBtn').setAttribute('aria-selected', String(catalogView));
+    document.getElementById('shopOrdersViewBtn').setAttribute('aria-selected', String(!catalogView));
+    document.getElementById('shopPromosBlock').hidden = !catalogView || !activePromos().length;
+    document.querySelector('.shop-search').hidden = !catalogView;
+    document.getElementById('shopCats').hidden = !catalogView;
+    document.getElementById('shopProducts').hidden = !catalogView;
+    renderShopOrders();
+  }
+  function setShopView(view) {
+    shopView = view === 'orders' ? 'orders' : 'catalog';
+    updateShopViewUI();
+  }
   function applyShopNav(enabled) {
     shopEnabled = enabled;
     // Включён магазин — он занимает место «Новостей» в меню; новости остаются в колокольчике в шапке
@@ -5582,8 +5756,26 @@
   }
   async function loadShopTab() {
     const [landing] = await Promise.all([apiGet('/api/public/landing', { cacheKey: 'venue' }), loadShopOrders()]);
-    if (landing.ok && landing.data) venueData = landing.data;
+    if (landing.ok && landing.data) { venueData = landing.data; renderSupportContacts(); }
     renderShopTab();
+    if (!landing.ok && !(venueData && venueData.catalog)) {
+      document.getElementById('shopProducts').innerHTML = `<div class="shop-load-error"><div>📡 ${escapeHtml(mt('shopLoadError'))}</div><button type="button" class="shop-retry" id="shopRetry">${escapeHtml(mt('shopRetry'))}</button></div>`;
+    }
+  }
+  var FAV_KEY = 'ravil_favs';
+  var favs = (() => {
+    try { const v = JSON.parse(localStorage.getItem(FAV_KEY) || '[]'); return Array.isArray(v) ? v.map(Number) : []; } catch (e) { return []; }
+  })();
+  function toggleFav(id) {
+    id = Number(id);
+    favs = favs.includes(id) ? favs.filter((x) => x !== id) : [...favs, id];
+    try { localStorage.setItem(FAV_KEY, JSON.stringify(favs)); } catch (e) {}
+  }
+  function imgFallback(img) {
+    const span = document.createElement('span');
+    span.className = img.classList.contains('cart-line-img') ? 'cart-line-img' : 'shop-item-emoji';
+    span.textContent = img.dataset.emoji || '🛒';
+    img.replaceWith(span);
   }
   function shopBonusFor(price) {
     const percent = parseFloat(venueData?.catalog?.bonus_percent || 0);
@@ -5598,7 +5790,7 @@
     note.hidden = !(catalog && catalog.bonus_percent);
     if (catalog && catalog.bonus_percent) note.textContent = `🎁 ${mt('shopBonusNote').replace('{p}', catalog.bonus_percent)}`;
     const promos = activePromos();
-    document.getElementById('shopPromosBlock').hidden = !promos.length;
+    document.getElementById('shopPromosBlock').hidden = shopView !== 'catalog' || !promos.length;
     document.getElementById('shopPromos').innerHTML = promosHtml(promos);
     if (!catalog) {
       renderShopOrders();
@@ -5608,9 +5800,10 @@
       return;
     }
     const usedCats = catalog.categories.filter((c) => catalog.products.some((p) => p.category_id === c.id));
-    if (shopCategory !== 'all' && !usedCats.some((c) => String(c.id) === shopCategory)) shopCategory = 'all';
+    if (shopCategory !== 'all' && shopCategory !== 'fav' && !usedCats.some((c) => String(c.id) === shopCategory)) shopCategory = 'all';
     document.getElementById('shopCats').innerHTML = [
       `<button type="button" class="shop-cat${shopCategory === 'all' ? ' active' : ''}" data-cat="all">${escapeHtml(mt('shopAll'))}</button>`,
+      ...(favs.length ? [`<button type="button" class="shop-cat${shopCategory === 'fav' ? ' active' : ''}" data-cat="fav">♥ ${escapeHtml(mt('shopFavs'))}</button>`] : []),
       ...usedCats.map((c) => `<button type="button" class="shop-cat${shopCategory === String(c.id) ? ' active' : ''}" data-cat="${c.id}">${escapeHtml(`${c.emoji ? c.emoji + ' ' : ''}${c.name}`)}</button>`),
     ].join('');
     const emojiOf = (id) => (catalog.categories.find((c) => c.id === id) || {}).emoji || '🛒';
@@ -5618,7 +5811,7 @@
     // Сначала то, что в наличии: хиты, новинки, остальное
     const rank = (p) => (p.in_stock ? 0 : 10) + (p.is_hit ? 0 : p.is_new ? 1 : 2);
     const products = catalog.products
-      .filter((p) => shopCategory === 'all' || String(p.category_id) === shopCategory)
+      .filter((p) => shopCategory === 'all' || (shopCategory === 'fav' ? favs.includes(p.id) : String(p.category_id) === shopCategory))
       .filter((p) => !query || `${p.name} ${p.description || ''}`.toLowerCase().includes(query))
       .sort((a, b) => rank(a) - rank(b));
     renderShopOrders();
@@ -5626,15 +5819,17 @@
     const card = (p) => {
       const bonus = p.price ? shopBonusFor(p.price) : 0;
       const sale = p.old_price && p.price && Number(p.old_price) > Number(p.price) ? Math.round((1 - Number(p.price) / Number(p.old_price)) * 100) : 0;
-      return `<div class="shop-item${p.in_stock ? '' : ' out'}" data-out="${escapeHtml(mt('shopOut'))}">
+      return `<div class="shop-item${p.in_stock ? '' : ' out'}" data-out="${escapeHtml(mt('shopOut'))}" data-pid="${p.id}">
         <div class="shop-item-media">
-          ${p.photo_url ? `<img src="${escapeHtml(p.photo_url)}" alt="" loading="lazy">` : `<span class="shop-item-emoji">${escapeHtml(emojiOf(p.category_id))}</span>`}
+          ${p.photo_url ? `<img src="${escapeHtml(p.photo_url)}" alt="" loading="lazy" data-emoji="${escapeHtml(emojiOf(p.category_id))}" onerror="imgFallback(this)">` : `<span class="shop-item-emoji">${escapeHtml(emojiOf(p.category_id))}</span>`}
+          <button type="button" class="shop-fav" data-fav="${p.id}" aria-label="${escapeHtml(mt('shopFavs'))}">${favs.includes(p.id) ? '♥' : '♡'}</button>
           ${sale ? `<span class="shop-item-sale">−${sale}%</span>` : ''}
           ${p.is_hit ? `<span class="shop-item-tag hit">🔥 ${escapeHtml(mt('shopHit'))}</span>` : p.is_new ? `<span class="shop-item-tag new">✨ ${escapeHtml(mt('shopNew'))}</span>` : ''}
         </div>
         <div class="shop-item-body">
           <div class="shop-item-name">${escapeHtml(p.name)}</div>
           <div class="shop-item-desc">${escapeHtml(p.description || '')}</div>
+          ${p.in_stock && p.stock_qty != null && Number(p.stock_qty) > 0 && Number(p.stock_qty) <= 10 ? `<div class="shop-item-left">${escapeHtml(stockLabel(p))}</div>` : ''}
           <div class="shop-item-foot">
             ${p.price ? `<span class="shop-item-prices${sale ? ' sale' : ''}">${sale ? `<s class="shop-item-old">${escapeHtml(mobileMoney(p.old_price, 2))}</s>` : ''}<span class="shop-item-price">${escapeHtml(mobileMoney(p.price, 2))}</span></span>` : ''}
             ${bonus ? `<span class="shop-item-bonus">+${escapeHtml(mobileBonus(bonus))} ${escapeHtml(mt('bonusShort'))}</span>` : ''}
@@ -5645,7 +5840,7 @@
     };
     let html;
     if (!products.length) {
-      html = `<div class="shop-empty">${escapeHtml(mt(query ? 'shopNothing' : 'shopEmpty'))}</div>`;
+      html = `<div class="shop-empty">${escapeHtml(mt(query ? 'shopNothing' : shopCategory === 'fav' ? 'shopFavEmpty' : 'shopEmpty'))}</div>`;
     } else if (shopCategory === 'all') {
       // «Все» — товары разложены по категориям в порядке, который задал администратор
       const groups = usedCats.map((c) => ({ cat: c, items: products.filter((p) => p.category_id === c.id) }));
@@ -5659,7 +5854,10 @@
       html = products.map(card).join('');
     }
     document.getElementById('shopProducts').innerHTML = html;
+    updateShopViewUI();
   }
+  document.getElementById('shopCatalogViewBtn').addEventListener('click', () => setShopView('catalog'));
+  document.getElementById('shopOrdersViewBtn').addEventListener('click', () => setShopView('orders'));
   document.getElementById('shopCats').addEventListener('click', (event) => {
     const btn = event.target.closest('[data-cat]');
     if (!btn) return;
@@ -5680,6 +5878,7 @@
   var shopOrdersConfig = null;   // условия доставки из app-config
   var shopPayConfig = null;      // вместе с номерами карт — только после входа
   var shopOrders = [];
+  var shopOrdersExpanded = false;
   var shopOrderStatuses = null;  // прошлые статусы — чтобы сообщить клиенту об изменениях
   var CART_KEY = 'ravil_cart';
   var cart = (() => {
@@ -5720,8 +5919,7 @@
     const id = btn.dataset.cartAdd || btn.dataset.cartInc || btn.dataset.cartDec;
     setCartQty(id, (cart[id] || 0) + (btn.dataset.cartDec ? -1 : 1));
     const product = ((venueData && venueData.catalog && venueData.catalog.products) || []).find((x) => String(x.id) === id);
-    const slot = document.querySelector(`[data-slot="${id}"]`);
-    if (slot && product) slot.innerHTML = cartControlHtml(product);
+    document.querySelectorAll(`[data-slot="${id}"]`).forEach((slot) => { if (product) slot.innerHTML = cartControlHtml(product); });
     if (!btn.dataset.cartDec) {
       try { navigator.vibrate?.(15); } catch (e) {}
       const bar = document.getElementById('cartBar');
@@ -5729,8 +5927,83 @@
     }
     return true;
   }
+  function shopProductById(id) {
+    return ((venueData && venueData.catalog && venueData.catalog.products) || []).find((x) => String(x.id) === String(id));
+  }
+  function stockLabel(p) {
+    if (!p.in_stock) return mt('prodOutStock');
+    const n = p.stock_qty == null ? NaN : Math.floor(Number(p.stock_qty));
+    if (!Number.isFinite(n) || n <= 0) return mt('prodInStock');
+    return mt(n <= 10 ? 'prodLeft' : 'prodInStockQty').replace('{n}', n);
+  }
+  function openProduct(id) {
+    const p = shopProductById(id);
+    if (!p) return;
+    const catalog = venueData.catalog;
+    const emoji = (catalog.categories.find((c) => c.id === p.category_id) || {}).emoji || '🛒';
+    const bonus = p.price ? shopBonusFor(p.price) : 0;
+    const sale = p.old_price && p.price && Number(p.old_price) > Number(p.price);
+    document.getElementById('productBody').innerHTML = `
+      <div class="prod-media">${(() => {
+        const urls = (p.photos && p.photos.length) ? p.photos : (p.photo_url ? [p.photo_url] : []);
+        if (!urls.length) return escapeHtml(emoji);
+        const imgs = urls.map((u) => `<img src="${escapeHtml(u)}" alt="" data-emoji="${escapeHtml(emoji)}" onerror="imgFallback(this)">`).join('');
+        return urls.length > 1
+          ? `<div class="prod-gallery" id="prodGallery">${imgs}</div><div class="prod-dots" id="prodDots">${urls.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>`
+          : imgs;
+      })()}
+        <button type="button" class="shop-fav" data-fav="${p.id}" aria-label="${escapeHtml(mt('shopFavs'))}">${favs.includes(p.id) ? '♥' : '♡'}</button></div>
+      <div class="prod-info">
+        <div class="prod-name">${escapeHtml(p.name)}</div>
+        ${p.price ? `<div class="shop-item-prices${sale ? ' sale' : ''}">${sale ? `<s class="shop-item-old">${escapeHtml(mobileMoney(p.old_price, 2))}</s>` : ''}<span class="shop-item-price">${escapeHtml(mobileMoney(p.price, 2))}</span></div>` : ''}
+        ${bonus ? `<span class="shop-item-bonus">+${escapeHtml(mobileBonus(bonus))} ${escapeHtml(mt('bonusShort'))}</span>` : ''}
+        <div class="prod-stock${p.in_stock ? '' : ' out'}">${escapeHtml(stockLabel(p))}</div>
+        ${p.description ? `<div class="prod-desc">${escapeHtml(p.description)}</div>` : ''}
+        <div data-slot="${p.id}">${cartControlHtml(p)}</div>
+        <div class="prod-share">
+          <button type="button" class="wa" data-share="wa" aria-label="WhatsApp" title="WhatsApp"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.800-1.100-4.600-4-4.700-4.200-.1-.2-1.100-1.500-1.100-2.800s.7-2 1-2.300c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.3 0 .5l-.3.4-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.300 1.700 2.100 1.100 1 2.100 1.300 2.400 1.400.3.1.4.1.6-.1l.8-1c.2-.3.4-.2.6-.1l1.900.9c.3.1.5.2.5.3.1.2.1.8-.1 1.400z"/></svg></button>
+          <button type="button" class="tg" data-share="tg" aria-label="Telegram" title="Telegram"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg></button>
+          <button type="button" class="cp" data-share="copy" aria-label="${escapeHtml(mt('prodCopyLink'))}" title="${escapeHtml(mt('prodCopyLink'))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></button>
+        </div>
+      </div>`;
+    document.getElementById('productSheet').hidden = false;
+    document.getElementById('productSheet').dataset.pid = String(p.id);
+    const gal = document.getElementById('prodGallery');
+    if (gal) gal.addEventListener('scroll', () => {
+      const i = Math.round(gal.scrollLeft / gal.clientWidth);
+      document.querySelectorAll('#prodDots i').forEach((d, k) => d.classList.toggle('on', k === i));
+    }, { passive: true });
+  }
+  function shareProduct(id, kind) {
+    const p = shopProductById(id);
+    if (!p) return;
+    const url = `${location.origin}/?product=${p.id}`;
+    const text = `${p.name}${p.price ? ' — ' + mobileMoney(p.price, 2) : ''}`;
+    if (kind === 'wa') window.open(`https://wa.me/?text=${encodeURIComponent(text + '\n' + url)}`, '_blank', 'noopener');
+    else if (kind === 'tg') window.open(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+    else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast(mt('prodLinkCopied')), () => {});
+  }
+  function closeProduct() {
+    document.getElementById('productSheet').hidden = true;
+    renderCartBar();
+  }
+  document.getElementById('productSheet').addEventListener('click', (event) => {
+    if (cartClick(event)) return;
+    const share = event.target.closest('[data-share]');
+    if (share) { shareProduct(Number(document.getElementById('productSheet').dataset.pid), share.dataset.share); return; }
+    const fav = event.target.closest('[data-fav]');
+    if (!fav) return;
+    toggleFav(fav.dataset.fav);
+    fav.textContent = favs.includes(Number(fav.dataset.fav)) ? '♥' : '♡';
+    renderShopTab();
+  });
   document.getElementById('shopProducts').addEventListener('click', (event) => {
     if (cartClick(event)) return;
+    if (event.target.closest('#shopRetry')) { loadShopTab(); return; }
+    const fav = event.target.closest('[data-fav]');
+    if (fav) { toggleFav(fav.dataset.fav); renderShopTab(); return; }
+    const open = event.target.closest('.shop-item-media, .shop-item-name, .shop-item-desc');
+    if (open) { openProduct(open.closest('[data-pid]').dataset.pid); return; }
     const groupBtn = event.target.closest('.shop-group-all[data-cat]');
     if (!groupBtn) return;
     shopCategory = groupBtn.dataset.cat;
@@ -5821,7 +6094,7 @@
         <div class="cart-card-title"><span>${escapeHtml(mt('cartItemsTitle'))}</span><button type="button" class="cart-clear" id="cartClear">${escapeHtml(mt('cartClear'))}</button></div>
         <div class="cart-lines">${lines.map(({ product: p, qty }) => `
           <div class="cart-line">
-            ${p.photo_url ? `<img class="cart-line-img" src="${escapeHtml(p.photo_url)}" alt="">` : `<span class="cart-line-img">${escapeHtml(emojiOf(p.category_id))}</span>`}
+            ${p.photo_url ? `<img class="cart-line-img" src="${escapeHtml(p.photo_url)}" alt="" data-emoji="${escapeHtml(emojiOf(p.category_id))}" onerror="imgFallback(this)">` : `<span class="cart-line-img">${escapeHtml(emojiOf(p.category_id))}</span>`}
             <div><div class="cart-line-name">${escapeHtml(p.name)}</div><div class="cart-line-price">${escapeHtml(mobileMoney(p.price, 2))} / ${escapeHtml(mt('cartPiece'))}</div><div class="cart-line-sum">${escapeHtml(mobileMoney(parseFloat(p.price) * qty, 2))}</div></div>
             <div class="cart-line-right">${qtyHtml(p.id, qty)}</div>
           </div>`).join('')}</div>
@@ -5840,6 +6113,15 @@
         <div class="cart-opts">
           ${canTransfer ? `<button type="button" class="cart-opt${cartState.payment === 'transfer' ? ' active' : ''}" data-payment="transfer"><b>💳 ${escapeHtml(mt('cartTransfer'))}</b><small>${escapeHtml(mt('cartTransferHint'))}</small></button>` : ''}
           ${cfg.pickup_pay_on_site ? `<button type="button" class="cart-opt${cartState.payment === 'on_site' ? ' active' : ''}" data-payment="on_site" ${canOnSite ? '' : 'disabled'}><b>💵 ${escapeHtml(mt('cartOnSite'))}</b><small>${escapeHtml(mt(canOnSite ? 'cartOnSiteHint' : 'cartOnSiteOnlyPickup'))}</small></button>` : ''}
+        </div>
+      </div>
+      <div class="cart-card">
+        <div class="cart-sec-title">${escapeHtml(mt('cartTermsTitle'))}</div>
+        <div class="cart-terms">
+          <div>🏪 ${escapeHtml(mt('cartTermsPickup'))}</div>
+          ${delivery.enabled ? `<div>🚚 ${escapeHtml(mt('cartDeliveryFrom', { sum: mobileMoney(delivery.min, 2) }))}${delivery.fee ? ' · ' + escapeHtml(mobileMoney(delivery.fee, 2)) : ''}</div>` : ''}
+          <div>💳 ${escapeHtml(mt('cartTermsPay'))}</div>
+          <div>↩️ ${escapeHtml(mt('cartTermsCancel'))}</div>
         </div>
       </div>
       <div class="cart-card">
@@ -6010,10 +6292,23 @@
   function renderShopOrders() {
     const block = document.getElementById('shopOrdersBlock');
     const visible = shopOrders.filter((o) => ['new', 'confirmed', 'ready'].includes(o.status) || (Date.now() - new Date(o.updated_at || o.created_at).getTime()) < 3 * 86400000).slice(0, 5);
-    block.hidden = !visible.length;
-    document.getElementById('mShopOrdersTitle').textContent = mt('ordersTitle');
-    document.getElementById('shopOrders').innerHTML = visible.map((o) => {
-      const count = o.items.reduce((s, i) => s + i.quantity, 0);
+    block.hidden = shopView !== 'orders';
+    if (!visible.length) {
+      document.getElementById('shopOrders').innerHTML = `<div class="shop-empty">У вас пока нет заказов</div>`;
+      return;
+    }
+    const collapsedLimit = 2;
+    const shown = shopOrdersExpanded ? visible : visible.slice(0, collapsedLimit);
+    const hiddenCount = visible.length - shown.length;
+    const currentLanguage = mobileLang();
+    const toggleLabel = currentLanguage === 'en'
+      ? (shopOrdersExpanded ? 'Hide orders' : `Show ${hiddenCount} more`)
+      : currentLanguage === 'tg'
+        ? (shopOrdersExpanded ? 'Пинҳон кардан' : `Боз ${hiddenCount}-то`)
+        : (shopOrdersExpanded ? 'Свернуть' : `Показать ещё (${hiddenCount})`);
+    document.getElementById('shopOrders').innerHTML = shown.map((o) => {
+      const items = Array.isArray(o.items) ? o.items : [];
+      const count = items.reduce((s, i) => s + (Number(i.quantity) || 0), 0);
       const open = ['new', 'confirmed', 'ready'].includes(o.status);
       let payLine = '';
       if (o.payment_method === 'on_site') payLine = mt(o.paid ? 'orderPaid' : 'orderPayOnSite');
@@ -6021,22 +6316,53 @@
       else if (o.payment_reported) payLine = mt('orderPayChecking');
       else if (open) payLine = mt('orderPayWaiting');
       const needPay = open && o.payment_method === 'transfer' && !o.paid && !o.payment_reported;
-      return `<div class="shop-order st-${o.status}">
-        <div class="shop-order-head"><span class="shop-order-num">${escapeHtml(mt('orderNum', { n: o.id }))}</span><span class="shop-order-total">${escapeHtml(mobileMoney(o.total, 2))}</span></div>
-        <div class="shop-order-status" style="color:${orderStatusColor(o)}">● ${escapeHtml(orderStatusText(o))}</div>
-        <div class="shop-order-meta">${escapeHtml(o.delivery_method === 'delivery' ? '🚚 ' + mt('cartDelivery') : '🏪 ' + mt('cartPickup'))} · ${escapeHtml(mt('orderItems', { n: count }))}${payLine ? ' · ' + escapeHtml(payLine) : ''}<br>${escapeHtml(o.items.map((i) => `${i.name} × ${i.quantity}`).join(', '))}</div>
+      const flow = ['new', 'confirmed', 'ready', 'done'];
+      const idx = flow.indexOf(o.status);
+      const timeline = o.status === 'cancelled' ? '' : `<div class="order-timeline">${flow.map((s, i) => `<div class="tl-step${i < idx || (s === 'done' && idx === 3) ? ' done' : i === idx ? ' now' : ''}"><i></i>${escapeHtml(orderStatusText({ status: s, delivery_method: o.delivery_method }))}</div>`).join('')}</div>`;
+      return `<details class="shop-order st-${o.status}">
+        <summary class="shop-order-summary">
+          <div class="shop-order-head"><span class="shop-order-num">${escapeHtml(mt('orderNum', { n: o.id }))}</span><span class="shop-order-total">${escapeHtml(mobileMoney(o.total, 2))}</span></div>
+          <div class="shop-order-status" style="color:${orderStatusColor(o)}">● ${escapeHtml(orderStatusText(o))}</div>
+          <div class="shop-order-summary-meta">${escapeHtml(o.delivery_method === 'delivery' ? '🚚 ' + mt('cartDelivery') : '🏪 ' + mt('cartPickup'))} · ${escapeHtml(mt('orderItems', { n: count }))}</div>
+        </summary>
+        <div class="shop-order-details">
+        ${timeline}
+        <div class="shop-order-meta">${payLine ? escapeHtml(payLine) + (items.length ? ' · ' : '') : ''}${items.length ? escapeHtml(items.map((i) => `${i.name} × ${i.quantity}`).join(', ')) : ''}</div>
         ${o.bonus_amount ? `<div class="shop-order-meta cart-bonus">🎁 +${escapeHtml(mobileBonus(parseFloat(o.bonus_amount)))} ${escapeHtml(mt('bonusShort'))}</div>` : ''}
         ${o.staff_note ? `<div class="shop-order-note">💬 ${escapeHtml(o.staff_note)}</div>` : ''}
-        ${needPay || o.status === 'new' ? `<div class="shop-order-actions">
+        ${needPay || o.status === 'new' || !open ? `<div class="shop-order-actions">
+          ${!open ? `<button type="button" class="shop-order-repeat" data-order-repeat="${o.id}">🔁 ${escapeHtml(mt('orderRepeat'))}</button>` : ''}
           ${needPay ? `<button type="button" class="shop-order-pay" data-order-pay="${o.id}">💳 ${escapeHtml(mt('orderPayBtn'))}</button>` : ''}
           ${o.status === 'new' && !o.paid ? `<button type="button" class="shop-order-cancel" data-order-cancel="${o.id}">${escapeHtml(mt('orderCancelBtn'))}</button>` : ''}
         </div>` : ''}
-      </div>`;
-    }).join('');
+        </div>
+      </details>`;
+    }).join('') + (hiddenCount > 0 || shopOrdersExpanded && visible.length > collapsedLimit
+      ? `<button type="button" class="shop-orders-toggle" data-orders-toggle>${escapeHtml(toggleLabel)}</button>`
+      : '');
   }
   document.getElementById('shopOrders').addEventListener('click', (event) => {
+    const toggle = event.target.closest('[data-orders-toggle]');
+    if (toggle) {
+      shopOrdersExpanded = !shopOrdersExpanded;
+      renderShopOrders();
+      return;
+    }
     const pay = event.target.closest('[data-order-pay]');
     if (pay) { openOrderPayment(Number(pay.dataset.orderPay)); return; }
+    const repeat = event.target.closest('[data-order-repeat]');
+    if (repeat) {
+      const order = shopOrders.find((o) => o.id === Number(repeat.dataset.orderRepeat));
+      let added = 0;
+      ((order && order.items) || []).forEach((i) => {
+        const p = shopProductById(i.product_id);
+        if (p && p.in_stock && p.price) { setCartQty(p.id, (cart[p.id] || 0) + i.quantity); added += 1; }
+      });
+      if (!added) { toast(mt('orderRepeatNone'), 'error'); return; }
+      toast(mt('orderRepeatDone'), 'success');
+      renderShopTab();
+      return;
+    }
     const cancel = event.target.closest('[data-order-cancel]');
     if (!cancel) return;
     const id = Number(cancel.dataset.orderCancel);

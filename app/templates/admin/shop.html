@@ -117,12 +117,9 @@
       </div>
       <div id="photoBlock">
         <label class="form-label small fw-semibold" data-sp="fPhoto">Фото</label>
-        <div class="d-flex align-items-center gap-3">
-          <div id="photoPreview" class="prod-thumb" style="width:72px;height:72px">📦</div>
-          <input class="form-control form-control-sm" type="file" accept="image/jpeg,image/png,image/webp" id="photoInput">
-          <button type="button" class="btn btn-sm btn-outline-danger" id="photoRemove" hidden><i class="bi bi-trash"></i></button>
-        </div>
-        <div class="form-text" data-sp="fPhotoHint">JPG, PNG или WebP до 8 МБ. Квадратное фото смотрится лучше всего.</div>
+        <div id="photoGallery" class="d-flex flex-wrap gap-2 mb-2"></div>
+        <input class="form-control form-control-sm" type="file" accept="image/jpeg,image/png,image/webp" id="photoInput" multiple>
+        <div class="form-text" data-sp="fPhotoHint">JPG, PNG или WebP до 8 МБ. Можно выбрать несколько фото (до 8). Первое — главное, его видно в каталоге.</div>
       </div>
     </div>
     <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" data-sp="cancel">Отмена</button><button type="submit" class="btn btn-primary" data-sp="save">Сохранить</button></div>
@@ -169,7 +166,7 @@
       enabledTitle: 'Show the shop to clients', enabledHint: 'While off, the catalog is hidden on the website and in the app — fill it with products and photos first.',
       catsTitle: 'Categories', catAdd: 'Add', cancel: 'Cancel', prodTitle: 'Products', prodAdd: 'Add product', colName: 'Product', colCat: 'Category', colPrice: 'Price', colFlags: 'Labels',
       prodFormTitle: 'Product', fName: 'Name', fDesc: 'Description (optional)', fCat: 'Category', fPrice: 'Price', fOldPrice: 'Old price', fOldPriceHint: 'Optional. Clients see it crossed out in red with the discount size. Must be higher than the price.', fOrder: 'Order', fHit: 'Hit', fNew: 'New', fStock: 'In stock', fActive: 'Show to clients',
-      fPhoto: 'Photo', fPhotoHint: 'JPG, PNG or WebP up to 8 MB. Square photos look best.', save: 'Save',
+      fPhoto: 'Photo', fPhotoHint: 'JPG, PNG or WebP up to 8 MB. You can select several photos (up to 8). The first one is the cover.', save: 'Save',
       on: 'On', off: 'Off', saved: 'Saved', deleted: 'Deleted', noCat: 'No category', all: 'All categories', empty: 'No products yet', confirmDelete: 'Delete?',
       outOfStock: 'Out of stock', hidden: 'Hidden', bonusNote: 'Shop purchases earn {p}% in bonuses (rules → Shop)', catSave: 'Save',
     },
@@ -178,7 +175,7 @@
       enabledTitle: 'Мағозаро ба мизоҷон нишон додан', enabledHint: 'То хомӯш аст, каталог на дар сайт ва на дар барнома нест — аввал молҳо ва аксҳоро илова кунед.',
       catsTitle: 'Категорияҳо', catAdd: 'Илова', cancel: 'Бекор', prodTitle: 'Молҳо', prodAdd: 'Илова кардани мол', colName: 'Мол', colCat: 'Категория', colPrice: 'Нарх', colFlags: 'Нишонаҳо',
       prodFormTitle: 'Мол', fName: 'Ном', fDesc: 'Тавсиф (ихтиёрӣ)', fCat: 'Категория', fPrice: 'Нарх', fOldPrice: 'Нархи пешина', fOldPriceHint: 'Ихтиёрӣ. Мизоҷон онро бо хати сурх ва андозаи тахфифро мебинанд. Бояд аз нарх зиёд бошад.', fOrder: 'Тартиб', fHit: 'Хит', fNew: 'Нав', fStock: 'Дар анбор ҳаст', fActive: 'Ба мизоҷон нишон додан',
-      fPhoto: 'Акс', fPhotoHint: 'JPG, PNG ё WebP то 8 МБ. Акси чоркунҷа беҳтар менамояд.', save: 'Сабт',
+      fPhoto: 'Акс', fPhotoHint: 'JPG, PNG ё WebP то 8 МБ. Якчанд акс интихоб кардан мумкин (то 8). Аввалӣ — асосӣ.', save: 'Сабт',
       on: 'Фаъол', off: 'Хомӯш', saved: 'Сабт шуд', deleted: 'Нест шуд', noCat: 'Бе категория', all: 'Ҳама категорияҳо', empty: 'Ҳоло мол нест', confirmDelete: 'Нест кунем?',
       outOfStock: 'Нест', hidden: 'Пинҳон', bonusNote: 'Барои харид дар мағоза {p}% бо бонус бармегардад', catSave: 'Сабт',
     },
@@ -318,11 +315,17 @@
     return { category_id: p.category_id, name: p.name, description: p.description, price: p.price, old_price: p.old_price, external_code: p.external_code, stock_qty: p.stock_qty, is_hit: p.is_hit, is_new: p.is_new,
       in_stock: p.in_stock, is_active: p.is_active, sort_order: p.sort_order, ...override };
   }
-  function setPreview(url, fallback) {
-    const box = document.getElementById('photoPreview');
-    box.innerHTML = url ? `<img src="${esc(url)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:10px">` : esc(fallback || '📦');
-    document.getElementById('photoRemove').hidden = !url || !editingProduct;
+  function renderGallery(p, pending = []) {
+    const gallery = document.getElementById('photoGallery');
+    const saved = (p?.photos || []).map((x, i) => `<div class="position-relative">
+      <img src="${esc(x.url)}" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:10px;border:${i === 0 ? '2px solid #2563eb' : '1px solid #dee2e6'}">
+      <button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0 p-0 lh-1" style="width:20px;height:20px" data-photo-del="${esc(x.name)}">×</button>
+      ${i > 0 ? `<button type="button" class="btn btn-sm btn-light position-absolute bottom-0 start-0 p-0 lh-1" style="width:20px;height:20px" title="★" data-photo-cover="${esc(x.name)}">★</button>` : ''}
+    </div>`);
+    const queued = pending.map((u) => `<img src="${esc(u)}" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:10px;opacity:.6">`);
+    gallery.innerHTML = [...saved, ...queued].join('') || `<div class="prod-thumb" style="width:72px;height:72px">${esc((shop.categories.find((c) => c.id === p?.category_id) || {}).emoji || '📦')}</div>`;
   }
+  function currentProduct() { return shop.products.find((x) => x.id === editingProduct) || null; }
   function openProduct(id = null) {
     editingProduct = id;
     const p = id ? shop.products.find((x) => x.id === id) : null;
@@ -343,7 +346,7 @@
     form.elements.is_new.checked = !!p?.is_new;
     form.elements.in_stock.checked = p ? p.in_stock : true;
     form.elements.is_active.checked = p ? p.is_active : true;
-    setPreview(p?.photo_url, (shop.categories.find((c) => c.id === p?.category_id) || {}).emoji);
+    renderGallery(p);
     modal().show();
   }
   document.getElementById('prodForm').addEventListener('submit', async (e) => {
@@ -360,9 +363,8 @@
       const saved = editingProduct
         ? await api('PUT', `/api/admin/shop/products/${editingProduct}`, body)
         : await api('POST', '/api/admin/shop/products', body);
-      // Фото выбрано — загружаем после сохранения товара
-      const file = document.getElementById('photoInput').files[0];
-      if (file) {
+      // Фото выбраны — загружаем после сохранения товара
+      for (const file of document.getElementById('photoInput').files) {
         const form = new FormData();
         form.append('file', file);
         await api('POST', `/api/admin/shop/products/${saved.id}/photo`, form, true);
@@ -373,11 +375,19 @@
     } catch (err) { showToast(err.message, 'danger'); }
   });
   document.getElementById('photoInput').addEventListener('change', (e) => {
-    const file = e.target.files[0];
-    if (file) setPreview(URL.createObjectURL(file));
+    renderGallery(currentProduct(), [...e.target.files].map((f) => URL.createObjectURL(f)));
   });
-  document.getElementById('photoRemove').addEventListener('click', async () => {
-    try { await api('DELETE', `/api/admin/shop/products/${editingProduct}/photo`); setPreview(null); load(); } catch (err) { showToast(err.message, 'danger'); }
+  document.getElementById('photoGallery').addEventListener('click', async (e) => {
+    const del = e.target.closest('[data-photo-del]');
+    const cover = e.target.closest('[data-photo-cover]');
+    if (!del && !cover) return;
+    const name = encodeURIComponent((del || cover).dataset.photoDel || (del || cover).dataset.photoCover);
+    try {
+      if (del) await api('DELETE', `/api/admin/shop/products/${editingProduct}/photo?name=${name}`);
+      else await api('POST', `/api/admin/shop/products/${editingProduct}/photo/cover?name=${name}`);
+      await load();
+      renderGallery(currentProduct());
+    } catch (err) { showToast(err.message, 'danger'); }
   });
   async function toggleStock(id) {
     const p = shop.products.find((x) => x.id === id);

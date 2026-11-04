@@ -165,6 +165,18 @@ class ShopProduct(Base):
     in_stock: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     sort_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    # Дополнительные фото; главное хранится в photo
+    extra_photos: Mapped[list["ShopProductPhoto"]] = relationship(
+        "ShopProductPhoto", lazy="selectin", order_by="ShopProductPhoto.id", cascade="all, delete-orphan", passive_deletes=True
+    )
+
+
+class ShopProductPhoto(Base):
+    __tablename__ = "shop_product_photos"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    product_id: Mapped[int] = mapped_column(Integer, ForeignKey("shop_products.id", ondelete="CASCADE"), nullable=False, index=True)
+    filename: Mapped[str] = mapped_column(String(80), nullable=False)
 
 
 class WashBooking(Base):
