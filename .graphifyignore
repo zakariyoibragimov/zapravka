@@ -1,0 +1,10 @@
+# Лишнее для карты кода: Android-обёртки, сборки, данные, временные файлы
+android-twa/
+android-twa-local/
+build/
+data/
+openapi.json
+output.txt
+test_output.txt
+page.html
+*.db

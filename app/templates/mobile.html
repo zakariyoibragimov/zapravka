@@ -1956,11 +1956,18 @@
     }
 
     /* ---- Кабинет: доработки ---- */
-    .tab-page { padding-bottom: 8px; }
+    .tab-page { padding-bottom: calc(64px + max(12px, env(safe-area-inset-bottom, 0px))); }
 
     /* Компактная шапка на всех вкладках, кроме главной */
     #screen-app.app-compact .app-header { padding-bottom: 76px; }
     #screen-app.app-compact .app-brand { margin-bottom: 14px; }
+    #screen-app.app-compact .app-brand .lang-btn,
+    #screen-app.app-compact .app-brand .theme-btn {
+      position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); z-index: 120; margin: 0;
+      background: rgba(15, 23, 42, .78); border-color: rgba(148, 163, 184, .55); box-shadow: 0 4px 14px rgba(15, 23, 42, .25);
+    }
+    #screen-app.app-compact .app-brand .lang-btn { right: 60px; }
+    #screen-app.app-compact .app-brand .theme-btn { right: 12px; }
     #screen-app.app-compact .header-greeting,
     #screen-app.app-compact .header-phone { display: none; }
     #screen-app.app-compact .header-name { font-size: 20px; }
@@ -2135,11 +2142,13 @@
     .mw-or { display: grid; gap: 8px; padding-top: 10px; border-top: 1px dashed var(--border); font-size: 12px; color: var(--muted); font-weight: 600; }
     .mw-or[hidden] { display: none; }
     .mw-or.mw-or-only { border-top: 0; padding-top: 0; }
-    .mw-or .mw-channels { grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); }
+    .mw-or .mw-channels { justify-content: center; }
     .mw-or .mw-channel { padding: 10px; font-size: 13px; }
     .mw-channel.phone { background: linear-gradient(120deg, #16a34a, #22c55e); box-shadow: 0 8px 18px rgba(22,163,74,.25); }
     .mw-channel.phone svg { width: 18px; height: 18px; flex: none; }
-    .mw-or .mw-channel.phone { grid-column: 1 / -1; padding: 13px; font-size: 15px; }
+    .mw-or .mw-channel.phone { flex: 1 1 100%; padding: 13px; font-size: 15px; }
+    .mw-channel-icon { width: 48px; height: 48px; padding: 0 !important; border-radius: 50% !important; }
+    .mw-channel-icon svg { width: 26px; height: 26px; display: block; }
     .mw-bookings { display: grid; gap: 10px; margin-bottom: 18px; }
     .mw-bk { position: relative; padding: 14px 16px 14px 20px; border-radius: 18px; background: var(--card); box-shadow: var(--shadow-soft); overflow: hidden; animation: fadeUp .3s ease; }
     .mw-bk::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--bk, #94a3b8); }
@@ -2161,7 +2170,7 @@
     .mw-bk.rejected .mw-bk-hint { color: #b91c1c; font-weight: 700; }
     .mw-bk-note { margin-top: 6px; font-size: 13px; padding: 8px 10px; border-radius: 10px; background: #f8fafc; color: var(--text); }
     .mw-bk-cancel { margin-top: 10px; padding: 0; border: 0; background: none; color: #c62828; font: inherit; font-size: 13px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-    .mw-channels { display: grid; gap: 8px; }
+    .mw-channels { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
     .mw-channel { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 13px; border-radius: 14px; color: #fff; font-weight: 800; text-decoration: none; font-size: 15px; }
     .mw-channel.whatsapp { background: #25d366; }
     .mw-channel.telegram { background: #229ed9; }
@@ -2601,6 +2610,7 @@
     }
 
     /* Отступ под нижним меню остаётся, а карточка поддержки видна только в профиле */
+    .support-footer.compact { padding-bottom: 0; }
     .support-footer.compact .support-card { display: none; }
     /* Иконки новых быстрых действий */
     .qi-wash { background: rgba(14,165,233,.12) !important; color: #0284c7 !important; }
@@ -2690,10 +2700,38 @@
       font: inherit; font-size: 13px; font-weight: 800; color: var(--text); cursor: pointer; white-space: nowrap;
     }
     .shop-cat.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .shop-filter-bar { display: grid; gap: 5px; margin: -4px 0 14px; }
+    .shop-filter-bar[hidden] { display: none; }
+    .shop-filter-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .shop-filter-toggle { min-height: 36px; display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: var(--text); font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
+    .shop-filter-toggle > svg { width: 17px; height: 17px; color: var(--blue); }
+    .shop-filter-toggle[aria-expanded="true"] { border-color: var(--blue); }
+    .shop-filter-active-count { min-width: 20px; height: 20px; display: inline-grid; place-items: center; padding: 0 5px; border-radius: 999px; background: var(--blue); color: #fff; font-size: 11px; line-height: 1; }
+    .shop-filter-active-count[hidden] { display: none; }
+    .shop-filter-panel[hidden] { display: none; }
+    .shop-filter-chips { display: flex; gap: 7px; overflow-x: auto; scrollbar-width: none; margin: 0 -2px; padding: 2px; }
+    .shop-filter-chips::-webkit-scrollbar { display: none; }
+    .shop-filter-chip { flex: none; border: 1px solid var(--border); border-radius: 999px; padding: 7px 11px; background: var(--card); color: var(--text); font: inherit; font-size: 12px; font-weight: 750; cursor: pointer; white-space: nowrap; }
+    .shop-filter-chip[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .shop-filter-meta, .shop-filter-summary, .shop-sort { display: flex; align-items: center; }
+    .shop-filter-meta { justify-content: space-between; gap: 8px; min-height: 26px; }
+    .shop-filter-summary { gap: 8px; min-width: 0; }
+    .shop-result-count { color: var(--muted); font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .shop-filter-reset { padding: 4px 0; border: 0; background: transparent; color: var(--blue); font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+    .shop-sort { gap: 6px; color: var(--muted); font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .shop-sort select { max-width: 158px; min-width: 0; padding: 7px 24px 7px 9px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); color: var(--text); font: inherit; font-size: 12px; }
     .shop-products { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
     @media (min-width: 700px) { .shop-products { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
     .shop-item { position: relative; display: flex; flex-direction: column; border-radius: 18px; overflow: hidden; background: var(--card); box-shadow: var(--shadow-soft); animation: fadeUp .3s ease both; }
     .shop-item-media { position: relative; aspect-ratio: 1 / 1; display: grid; place-items: center; background: linear-gradient(135deg, #eef4ff, #f8fafc); }
+    .shop-item-gallery { position: absolute; inset: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+    .shop-item-gallery::-webkit-scrollbar { display: none; }
+    .shop-item-gallery img { flex: 0 0 100%; scroll-snap-align: center; }
+    .shop-item-media .prod-gallery-nav { width: 32px; height: 32px; }
+    .shop-item-media .prod-gallery-nav svg { width: 18px; height: 18px; }
+    .shop-item-media .prod-dots { bottom: 6px; gap: 4px; }
+    .shop-item-media .prod-dots i { width: 5px; height: 5px; }
+    .shop-item-media .prod-dots i.on { width: 12px; }
     .shop-item-media img { width: 100%; height: 100%; object-fit: cover; }
     .shop-item-emoji { font-size: 52px; }
     .shop-item-media, .shop-item-name { cursor: pointer; }
@@ -2701,12 +2739,18 @@
     .shop-load-error { grid-column: 1 / -1; text-align: center; padding: 28px 12px; color: var(--muted); display: grid; gap: 12px; justify-items: center; }
     .shop-retry { border: 0; border-radius: 12px; padding: 10px 22px; font: inherit; font-weight: 800; color: #fff; background: var(--blue); cursor: pointer; }
     .prod-sheet { position: relative; max-height: 90vh; overflow-y: auto; padding: 0 0 18px; }
-    .prod-close { position: absolute; top: 10px; right: 10px; z-index: 2; width: 36px; height: 36px; border: 0; border-radius: 50%; background: rgba(255,255,255,.92); font-size: 16px; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
+    .prod-close { position: absolute; top: 10px; left: 10px; right: auto; z-index: 6; width: 36px; height: 36px; border: 0; border-radius: 50%; background: rgba(15,23,42,.72); color: #fff; font-size: 16px; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
     .prod-media { position: relative; aspect-ratio: 1 / 1; display: grid; place-items: center; background: linear-gradient(135deg, #eef4ff, #f8fafc); border-radius: 22px 22px 0 0; overflow: hidden; font-size: 96px; }
     .prod-media img { width: 100%; height: 100%; object-fit: cover; }
     .prod-gallery { position: absolute; inset: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
     .prod-gallery::-webkit-scrollbar { display: none; }
     .prod-gallery img { flex: 0 0 100%; scroll-snap-align: center; }
+    .prod-gallery-nav { position: absolute; top: 50%; z-index: 2; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; color: #fff; background: rgba(15,23,42,.48); box-shadow: 0 2px 8px rgba(0,0,0,.2); transform: translateY(-50%); cursor: pointer; }
+    .prod-gallery-nav.prev { left: 12px; }
+    .prod-gallery-nav.next { right: 12px; }
+    .prod-gallery-nav svg { width: 22px; height: 22px; }
+    .prod-gallery-nav:active { transform: translateY(-50%) scale(.94); }
+    .prod-media > .shop-fav { top: 14px; right: 14px; bottom: auto; }
     .prod-dots { position: absolute; bottom: 10px; left: 0; right: 0; display: flex; justify-content: center; gap: 6px; pointer-events: none; }
     .prod-dots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,.6); box-shadow: 0 0 3px rgba(0,0,0,.4); }
     .prod-dots i.on { background: #fff; width: 18px; border-radius: 4px; }
@@ -2775,7 +2819,7 @@
       display: flex; align-items: center; gap: 12px; padding: 12px 16px; border: 0; border-radius: 18px; font: inherit; color: #fff; cursor: pointer;
       background: linear-gradient(120deg, #2563eb, #1e40af); box-shadow: 0 14px 30px rgba(30,64,175,.4); animation: fadeUp .25s ease; }
     .cart-bar[hidden] { display: none; }
-    #tab-shop.has-cart { padding-bottom: 84px; }
+    #tab-shop.has-cart { padding-bottom: calc(132px + max(12px, env(safe-area-inset-bottom, 0px))); }
     .cart-bar.bump { animation: cartBump .35s ease; }
     @keyframes cartBump { 0% { transform: translateX(-50%) scale(1); } 40% { transform: translateX(-50%) scale(1.05); } 100% { transform: translateX(-50%) scale(1); } }
     .cart-bar-ico { position: relative; font-size: 22px; }
@@ -3118,7 +3162,9 @@
     }
     html[data-theme="neon"] .balance-amount { text-shadow: 0 0 14px rgba(255,255,255,.55); }
     html[data-theme="neon"] .theme-btn { border-color: rgba(34,211,238,.7); color: #fde047; box-shadow: 0 0 14px rgba(34,211,238,.45); }
-    html[data-theme="neon"] .lang-btn { border-color: rgba(59,130,246,.55); }
+    html[data-theme="neon"] .lang-btn { border-color: rgba(34,211,238,.75); color: #e0f2fe; box-shadow: 0 0 12px rgba(34,211,238,.24); }
+    html[data-theme="neon"] .prod-close { background: rgba(8,16,30,.9); color: #f0f9ff; border: 1px solid rgba(34,211,238,.65); box-shadow: 0 0 14px rgba(34,211,238,.4); }
+    html[data-theme="neon"] .prod-media > .shop-fav { background: rgba(8,16,30,.9); border: 1px solid rgba(34,211,238,.65); box-shadow: 0 0 14px rgba(34,211,238,.35); }
 
     /* Карточки — тёмное стекло с неоновой каймой */
     html[data-theme="neon"] .quick-btn,
@@ -3806,6 +3852,19 @@
         <input type="search" id="shopSearch" maxlength="60" placeholder="Поиск товара">
       </div>
       <div class="shop-cats" id="shopCats"></div>
+      <div class="shop-filter-bar" id="shopFilterBar" hidden>
+        <div class="shop-filter-toolbar">
+          <button type="button" class="shop-filter-toggle" id="shopFilterToggle" aria-expanded="false" aria-controls="shopFilterPanel">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16l-6.5 7.5v5l-3 1.5v-6.5z"/></svg>
+            <span id="shopFilterToggleLabel"></span><span class="shop-filter-active-count" id="shopFilterActiveCount" hidden></span>
+          </button>
+          <label class="shop-sort"><span id="shopSortLabel"></span><select id="shopSort"></select></label>
+        </div>
+        <div class="shop-filter-meta">
+          <div class="shop-filter-summary"><span class="shop-result-count" id="shopResultCount"></span><button type="button" class="shop-filter-reset" id="shopFilterReset" hidden></button></div>
+        </div>
+        <div class="shop-filter-panel" id="shopFilterPanel" hidden><div class="shop-filter-chips" id="shopFilterChips"></div></div>
+      </div>
       <div class="shop-products" id="shopProducts"><div class="qr-loader" style="margin:24px auto;"></div></div>
       <div id="shopOrdersBlock" hidden>
         <div class="shop-orders" id="shopOrders"></div>
@@ -5701,7 +5760,9 @@
     document.getElementById('mwChannels').innerHTML = channels.map(([kind, label]) =>
       kind === 'phone'
         ? `<a class="mw-channel phone" href="tel:${escapeHtml(contacts.phone)}"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.3a1 1 0 01.95.68l1.5 4.5a1 1 0 01-.5 1.2l-2.26 1.13a11 11 0 005.5 5.5l1.13-2.26a1 1 0 011.2-.5l4.5 1.5a1 1 0 01.68.95V19a2 2 0 01-2 2h-1C9.7 21 3 14.3 3 6V5z"/></svg>${escapeHtml(mt(label))}</a>`
-        : `<a class="mw-channel ${kind}" data-channel="${kind}" href="#" target="_blank" rel="noopener">${escapeHtml(mt(label))}</a>`).join('');
+        : `<a class="mw-channel ${kind} mw-channel-icon" data-channel="${kind}" href="#" target="_blank" rel="noopener" aria-label="${escapeHtml(mt(label))}" title="${escapeHtml(mt(label))}">${kind === 'whatsapp'
+          ? '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.3 0 .5l-.3.4-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.1 1 2.1 1.3 2.4 1.4.3.1.4.1.6-.1l.8-1c.2-.2.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.8-.1 1.4z"/></svg>'
+          : '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>'}</a>`).join('');
     updateWashLinks();
     updateWashPicked();
 
@@ -5731,6 +5792,65 @@
   let shopCategory = 'all';
   let shopQuery = '';
   let shopView = 'catalog';
+  let shopFilters = { available: false, discount: false, newOnly: false, hits: false };
+  let shopFiltersExpanded = false;
+  let shopSort = 'recommended';
+  const SHOP_FILTER_OPTIONS = [
+    { key: 'available', textKey: 'available' },
+    { key: 'discount', textKey: 'discount' },
+    { key: 'newOnly', textKey: 'newOnly' },
+    { key: 'hits', textKey: 'hits' },
+  ];
+  const SHOP_SORT_OPTIONS = [
+    { value: 'recommended', textKey: 'recommended' },
+    { value: 'price-asc', textKey: 'priceAsc' },
+    { value: 'price-desc', textKey: 'priceDesc' },
+    { value: 'discount', textKey: 'discountFirst' },
+  ];
+  const SHOP_FILTER_TEXTS = {
+    ru: {
+      filters: 'Фильтры',
+      available: 'В наличии',
+      discount: 'Со скидкой',
+      newOnly: 'Новинки',
+      hits: 'Хиты',
+      sort: 'Сортировка',
+      recommended: 'Рекомендуемые',
+      priceAsc: 'Дешевле',
+      priceDesc: 'Дороже',
+      discountFirst: 'Сначала скидки',
+      results: (count) => `Найдено: ${count}`,
+      reset: 'Сбросить',
+    },
+    en: {
+      filters: 'Filters',
+      available: 'In stock',
+      discount: 'On sale',
+      newOnly: 'New',
+      hits: 'Hits',
+      sort: 'Sort',
+      recommended: 'Recommended',
+      priceAsc: 'Price: low to high',
+      priceDesc: 'Price: high to low',
+      discountFirst: 'Discount first',
+      results: (count) => `Found: ${count}`,
+      reset: 'Reset',
+    },
+    tg: {
+      filters: 'Филтрҳо',
+      available: 'Дар мавҷуд аст',
+      discount: 'Бо тахфиф',
+      newOnly: 'Нав',
+      hits: 'Хитҳо',
+      sort: 'Ҷобаҷогузорӣ',
+      recommended: 'Тавсияшуда',
+      priceAsc: 'Арзонтар',
+      priceDesc: 'Қиматтар',
+      discountFirst: 'Аввал тахфифҳо',
+      results: (count) => `Ёфт шуд: ${count}`,
+      reset: 'Тоза кардан',
+    },
+  };
   function updateShopViewUI() {
     const catalogView = shopView === 'catalog';
     document.getElementById('shopCatalogViewBtn').classList.toggle('active', catalogView);
@@ -5740,6 +5860,7 @@
     document.getElementById('shopPromosBlock').hidden = !catalogView || !activePromos().length;
     document.querySelector('.shop-search').hidden = !catalogView;
     document.getElementById('shopCats').hidden = !catalogView;
+    document.getElementById('shopFilterBar').hidden = !catalogView || !(venueData && venueData.catalog);
     document.getElementById('shopProducts').hidden = !catalogView;
     renderShopOrders();
   }
@@ -5782,6 +5903,76 @@
     const amount = Math.floor((parseFloat(price) || 0) * percent) / 100;
     return amount > 0 ? amount : 0;
   }
+  function shopDiscountPercent(product) {
+    const price = Number(product.price);
+    const oldPrice = Number(product.old_price);
+    return product.price != null && product.old_price != null && oldPrice > price && oldPrice > 0
+      ? Math.round((1 - price / oldPrice) * 100)
+      : 0;
+  }
+  function shopActiveFilterCount() {
+    return SHOP_FILTER_OPTIONS.filter(({ key }) => shopFilters[key]).length;
+  }
+  function shopHasActiveCriteria() {
+    return shopCategory !== 'all' || Boolean(shopQuery) || shopActiveFilterCount() > 0 || shopSort !== 'recommended';
+  }
+  function filterShopProducts(products, query) {
+    const rank = (product) => (product.in_stock ? 0 : 10) + (product.is_hit ? 0 : product.is_new ? 1 : 2);
+
+    return products
+      .filter((product) => shopCategory === 'all'
+        || (shopCategory === 'fav'
+          ? favs.includes(product.id)
+          : String(product.category_id) === shopCategory))
+      .filter((product) => !query || `${product.name} ${product.description || ''}`.toLowerCase().includes(query))
+      .filter((product) => !shopFilters.available
+        || (product.in_stock && (product.stock_qty == null || Number(product.stock_qty) > 0)))
+      .filter((product) => !shopFilters.discount || shopDiscountPercent(product) > 0)
+      .filter((product) => !shopFilters.newOnly || product.is_new)
+      .filter((product) => !shopFilters.hits || product.is_hit)
+      .sort((first, second) => {
+        const firstPrice = first.price == null ? Number.POSITIVE_INFINITY : Number(first.price);
+        const secondPrice = second.price == null ? Number.POSITIVE_INFINITY : Number(second.price);
+
+        if (shopSort === 'price-asc' && firstPrice !== secondPrice) return firstPrice - secondPrice;
+        if (shopSort === 'price-desc' && firstPrice !== secondPrice) return secondPrice - firstPrice;
+
+        if (shopSort === 'discount') {
+          const discountDifference = shopDiscountPercent(second) - shopDiscountPercent(first);
+          if (discountDifference) return discountDifference;
+        }
+
+        return rank(first) - rank(second);
+      });
+  }
+  function shopGalleryArrow(step, direction, label) {
+    return `
+      <button type="button" class="prod-gallery-nav ${direction}" data-gallery-step="${step}" aria-label="${label}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="${direction === 'prev' ? 'm15 18-6-6 6-6' : 'm9 18 6-6-6-6'}"/>
+        </svg>
+      </button>`;
+  }
+  function shopProductPhotoMarkup(product, emoji) {
+    const photoUrls = Array.isArray(product.photos) && product.photos.length
+      ? product.photos
+      : (product.photo_url ? [product.photo_url] : []);
+
+    if (!photoUrls.length) return `<span class="shop-item-emoji">${escapeHtml(emoji)}</span>`;
+
+    const images = photoUrls.map((url) => `
+      <img src="${escapeHtml(url)}" alt="" loading="lazy" data-emoji="${escapeHtml(emoji)}" onerror="imgFallback(this)">`
+    ).join('');
+    if (photoUrls.length === 1) return images;
+
+    const dots = photoUrls.map((_, index) => `<i${index ? '' : ' class="on"'}></i>`).join('');
+    return [
+      `<div class="shop-item-gallery">${images}</div>`,
+      shopGalleryArrow(-1, 'prev', 'Предыдущее фото'),
+      shopGalleryArrow(1, 'next', 'Следующее фото'),
+      `<div class="prod-dots">${dots}</div>`,
+    ].join('');
+  }
   function renderShopTab() {
     const catalog = venueData && venueData.catalog;
     document.getElementById('mShopTitle').textContent = mt('shopTitle');
@@ -5795,6 +5986,7 @@
     if (!catalog) {
       renderShopOrders();
       renderCartBar();
+      document.getElementById('shopFilterBar').hidden = true;
       document.getElementById('shopCats').innerHTML = '';
       document.getElementById('shopProducts').innerHTML = `<div class="shop-empty">${escapeHtml(mt('shopEmpty'))}</div>`;
       return;
@@ -5806,22 +5998,43 @@
       ...(favs.length ? [`<button type="button" class="shop-cat${shopCategory === 'fav' ? ' active' : ''}" data-cat="fav">♥ ${escapeHtml(mt('shopFavs'))}</button>`] : []),
       ...usedCats.map((c) => `<button type="button" class="shop-cat${shopCategory === String(c.id) ? ' active' : ''}" data-cat="${c.id}">${escapeHtml(`${c.emoji ? c.emoji + ' ' : ''}${c.name}`)}</button>`),
     ].join('');
+    const filterText = SHOP_FILTER_TEXTS[mobileLang()] || SHOP_FILTER_TEXTS.ru;
+    document.getElementById('shopFilterBar').hidden = false;
+    const filterToggle = document.getElementById('shopFilterToggle');
+    document.getElementById('shopFilterToggleLabel').textContent = filterText.filters;
+    filterToggle.setAttribute('aria-expanded', String(shopFiltersExpanded));
+    const activeFilterCount = shopActiveFilterCount();
+    const activeCountBadge = document.getElementById('shopFilterActiveCount');
+    activeCountBadge.textContent = String(activeFilterCount);
+    activeCountBadge.hidden = activeFilterCount === 0;
+    document.getElementById('shopFilterPanel').hidden = !shopFiltersExpanded;
+    document.getElementById('shopFilterChips').innerHTML = SHOP_FILTER_OPTIONS
+      .map(({ key, textKey }) => `
+        <button type="button" class="shop-filter-chip" data-shop-filter="${key}" aria-pressed="${shopFilters[key]}">
+          ${escapeHtml(filterText[textKey])}
+        </button>`)
+      .join('');
+    document.getElementById('shopSortLabel').textContent = filterText.sort;
+    document.getElementById('shopSort').innerHTML = SHOP_SORT_OPTIONS
+      .map(({ value, textKey }) => `<option value="${value}">${escapeHtml(filterText[textKey])}</option>`)
+      .join('');
+    document.getElementById('shopSort').value = shopSort;
+    const resetButton = document.getElementById('shopFilterReset');
+    resetButton.textContent = filterText.reset;
+    resetButton.hidden = !shopHasActiveCriteria();
     const emojiOf = (id) => (catalog.categories.find((c) => c.id === id) || {}).emoji || '🛒';
     const query = shopQuery.toLowerCase();
-    // Сначала то, что в наличии: хиты, новинки, остальное
-    const rank = (p) => (p.in_stock ? 0 : 10) + (p.is_hit ? 0 : p.is_new ? 1 : 2);
-    const products = catalog.products
-      .filter((p) => shopCategory === 'all' || (shopCategory === 'fav' ? favs.includes(p.id) : String(p.category_id) === shopCategory))
-      .filter((p) => !query || `${p.name} ${p.description || ''}`.toLowerCase().includes(query))
-      .sort((a, b) => rank(a) - rank(b));
+    const products = filterShopProducts(catalog.products, query);
+    document.getElementById('shopResultCount').textContent = filterText.results(products.length);
     renderShopOrders();
     renderCartBar();
     const card = (p) => {
       const bonus = p.price ? shopBonusFor(p.price) : 0;
       const sale = p.old_price && p.price && Number(p.old_price) > Number(p.price) ? Math.round((1 - Number(p.price) / Number(p.old_price)) * 100) : 0;
+      const photoMarkup = shopProductPhotoMarkup(p, emojiOf(p.category_id));
       return `<div class="shop-item${p.in_stock ? '' : ' out'}" data-out="${escapeHtml(mt('shopOut'))}" data-pid="${p.id}">
         <div class="shop-item-media">
-          ${p.photo_url ? `<img src="${escapeHtml(p.photo_url)}" alt="" loading="lazy" data-emoji="${escapeHtml(emojiOf(p.category_id))}" onerror="imgFallback(this)">` : `<span class="shop-item-emoji">${escapeHtml(emojiOf(p.category_id))}</span>`}
+          ${photoMarkup}
           <button type="button" class="shop-fav" data-fav="${p.id}" aria-label="${escapeHtml(mt('shopFavs'))}">${favs.includes(p.id) ? '♥' : '♡'}</button>
           ${sale ? `<span class="shop-item-sale">−${sale}%</span>` : ''}
           ${p.is_hit ? `<span class="shop-item-tag hit">🔥 ${escapeHtml(mt('shopHit'))}</span>` : p.is_new ? `<span class="shop-item-tag new">✨ ${escapeHtml(mt('shopNew'))}</span>` : ''}
@@ -5840,7 +6053,8 @@
     };
     let html;
     if (!products.length) {
-      html = `<div class="shop-empty">${escapeHtml(mt(query ? 'shopNothing' : shopCategory === 'fav' ? 'shopFavEmpty' : 'shopEmpty'))}</div>`;
+      const hasProductFilters = query || shopActiveFilterCount() > 0;
+      html = `<div class="shop-empty">${escapeHtml(hasProductFilters ? 'shopNothing' : shopCategory === 'fav' ? 'shopFavEmpty' : 'shopEmpty')}</div>`;
     } else if (shopCategory === 'all') {
       // «Все» — товары разложены по категориям в порядке, который задал администратор
       const groups = usedCats.map((c) => ({ cat: c, items: products.filter((p) => p.category_id === c.id) }));
@@ -5854,6 +6068,12 @@
       html = products.map(card).join('');
     }
     document.getElementById('shopProducts').innerHTML = html;
+    document.querySelectorAll('#shopProducts .shop-item-gallery').forEach((gallery) => {
+      gallery.addEventListener('scroll', () => {
+        const index = Math.round(gallery.scrollLeft / gallery.clientWidth);
+        gallery.parentElement.querySelectorAll('.prod-dots i').forEach((dot, i) => dot.classList.toggle('on', i === index));
+      }, { passive: true });
+    });
     updateShopViewUI();
   }
   document.getElementById('shopCatalogViewBtn').addEventListener('click', () => setShopView('catalog'));
@@ -5866,6 +6086,30 @@
   });
   document.getElementById('shopSearch').addEventListener('input', (event) => {
     shopQuery = event.target.value.trim();
+    renderShopTab();
+  });
+  document.getElementById('shopFilterToggle').addEventListener('click', () => {
+    shopFiltersExpanded = !shopFiltersExpanded;
+    renderShopTab();
+  });
+  document.getElementById('shopFilterChips').addEventListener('click', (event) => {
+    const button = event.target.closest('[data-shop-filter]');
+    if (!button || !(button.dataset.shopFilter in shopFilters)) return;
+    const key = button.dataset.shopFilter;
+    shopFilters[key] = !shopFilters[key];
+    renderShopTab();
+  });
+  document.getElementById('shopSort').addEventListener('change', (event) => {
+    shopSort = event.target.value;
+    renderShopTab();
+  });
+  document.getElementById('shopFilterReset').addEventListener('click', () => {
+    shopCategory = 'all';
+    shopQuery = '';
+    shopFilters = { available: false, discount: false, newOnly: false, hits: false };
+    shopFiltersExpanded = false;
+    shopSort = 'recommended';
+    document.getElementById('shopSearch').value = '';
     renderShopTab();
   });
   // Цены и наличие обновляются, пока вкладка открыта
@@ -5930,6 +6174,14 @@
   function shopProductById(id) {
     return ((venueData && venueData.catalog && venueData.catalog.products) || []).find((x) => String(x.id) === String(id));
   }
+  function shopCartCountLabel(count) {
+    const formattedCount = mobileNumber(count);
+    if (mobileLang() === 'en') return `${formattedCount} ${count === 1 ? 'item' : 'items'}`;
+    if (mobileLang() === 'tg') return `${formattedCount} мол`;
+    const form = new Intl.PluralRules('ru').select(count);
+    const item = { one: 'товар', few: 'товара', many: 'товаров', other: 'товаров' }[form];
+    return `${formattedCount} ${item}`;
+  }
   function stockLabel(p) {
     if (!p.in_stock) return mt('prodOutStock');
     const n = p.stock_qty == null ? NaN : Math.floor(Number(p.stock_qty));
@@ -5949,7 +6201,7 @@
         if (!urls.length) return escapeHtml(emoji);
         const imgs = urls.map((u) => `<img src="${escapeHtml(u)}" alt="" data-emoji="${escapeHtml(emoji)}" onerror="imgFallback(this)">`).join('');
         return urls.length > 1
-          ? `<div class="prod-gallery" id="prodGallery">${imgs}</div><div class="prod-dots" id="prodDots">${urls.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>`
+          ? `<div class="prod-gallery" id="prodGallery">${imgs}</div><button type="button" class="prod-gallery-nav prev" data-gallery-step="-1" aria-label="Предыдущее фото"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><button type="button" class="prod-gallery-nav next" data-gallery-step="1" aria-label="Следующее фото"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button><div class="prod-dots" id="prodDots">${urls.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>`
           : imgs;
       })()}
         <button type="button" class="shop-fav" data-fav="${p.id}" aria-label="${escapeHtml(mt('shopFavs'))}">${favs.includes(p.id) ? '♥' : '♡'}</button></div>
@@ -5989,6 +6241,17 @@
   }
   document.getElementById('productSheet').addEventListener('click', (event) => {
     if (cartClick(event)) return;
+    const galleryStep = event.target.closest('[data-gallery-step]');
+    if (galleryStep) {
+      const gallery = document.getElementById('prodGallery');
+      if (gallery) {
+        const count = gallery.children.length;
+        const currentIndex = Math.round(gallery.scrollLeft / gallery.clientWidth);
+        const nextIndex = (currentIndex + Number(galleryStep.dataset.galleryStep) + count) % count;
+        gallery.scrollTo({ left: nextIndex * gallery.clientWidth, behavior: 'smooth' });
+      }
+      return;
+    }
     const share = event.target.closest('[data-share]');
     if (share) { shareProduct(Number(document.getElementById('productSheet').dataset.pid), share.dataset.share); return; }
     const fav = event.target.closest('[data-fav]');
@@ -5999,6 +6262,17 @@
   });
   document.getElementById('shopProducts').addEventListener('click', (event) => {
     if (cartClick(event)) return;
+    const galleryStep = event.target.closest('[data-gallery-step]');
+    if (galleryStep) {
+      const gallery = galleryStep.closest('.shop-item-media')?.querySelector('.shop-item-gallery');
+      if (gallery) {
+        const count = gallery.children.length;
+        const currentIndex = Math.round(gallery.scrollLeft / gallery.clientWidth);
+        const nextIndex = (currentIndex + Number(galleryStep.dataset.galleryStep) + count) % count;
+        gallery.scrollTo({ left: nextIndex * gallery.clientWidth, behavior: 'smooth' });
+      }
+      return;
+    }
     if (event.target.closest('#shopRetry')) { loadShopTab(); return; }
     const fav = event.target.closest('[data-fav]');
     if (fav) { toggleFav(fav.dataset.fav); renderShopTab(); return; }
@@ -6018,7 +6292,12 @@
     const show = count > 0 && !!document.getElementById('tab-shop')?.classList.contains('active');
     bar.hidden = !show;
     document.getElementById('tab-shop')?.classList.toggle('has-cart', show);
-    if (show) bar.innerHTML = `<span class="cart-bar-ico">🛒<b>${count}</b></span><span class="cart-bar-text">${escapeHtml(mt('cartOpen'))}</span><span class="cart-bar-sum">${escapeHtml(mobileMoney(subtotal, 2))}</span>`;
+    if (show) {
+      bar.innerHTML = `
+        <span class="cart-bar-ico">🛒</span>
+        <span class="cart-bar-text">${escapeHtml(shopCartCountLabel(count))}</span>
+        <span class="cart-bar-sum">${escapeHtml(mobileMoney(subtotal, 2))}</span>`;
+    }
   }
 
   // ---- Окно корзины ----

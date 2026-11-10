@@ -9,6 +9,21 @@
 
   /* ── Карточки панелей ─────────────────────────────────────────────── */
   .panel-card { background:#fff; border-radius:16px; box-shadow:0 1px 4px rgba(0,0,0,.07); overflow:hidden; }
+  .so-order-card .card-body { padding: 14px; }
+  .so-order-head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+  .so-order-title { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
+  .so-order-contact, .so-order-time { font-size:.78rem; color:#64748b; }
+  .so-order-amount { flex:none; text-align:right; font-size:1.05rem; font-weight:800; white-space:nowrap; }
+  .so-order-amount small { display:block; font-size:.72rem; font-weight:500; color:#64748b; }
+  .so-order-items { margin-top:12px; padding-top:10px; border-top:1px solid #e5e7eb; }
+  .so-order-items-head { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:.78rem; font-weight:700; color:#475569; }
+  .so-order-items-list { display:grid; grid-template-columns:minmax(0, 1fr); gap:5px; min-width:0; list-style:none; margin:7px 0 0; padding:0; }
+  .so-order-item { display:flex; align-items:center; justify-content:space-between; gap:10px; min-width:0; padding:7px 9px; border-radius:8px; background:#f8fafc; }
+  .so-order-item-name { flex:1 1 0; min-width:0; overflow:hidden; color:#1e293b; font-size:.83rem; text-overflow:ellipsis; white-space:nowrap; }
+  .so-order-item-qty { flex:none; }
+  .so-order-facts { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+  .so-order-detail { margin-top:6px; color:#475569; font-size:.8rem; overflow-wrap:anywhere; }
+  .so-order-detail-label { color:#64748b; font-weight:700; }
   .bk-badge { animation: bkPulse 1.4s ease-in-out infinite; }
   @keyframes bkPulse { 50% { transform: translate(-50%, -50%) scale(1.25); } }
   #bkButton.bk-attention { animation: bkShake .6s ease 2; }
@@ -2597,11 +2612,26 @@ function showState(id) {
   let soFilter = 'open';
   let soKnownNew = null;
   const SO_STATUS = { new: ['Новый', 'warning'], confirmed: ['Подтверждён', 'primary'], ready: ['Готов', 'info'], done: ['Выдан', 'success'], cancelled: ['Отменён', 'secondary'] };
+  function soItemCountLabel(count) {
+    const form = new Intl.PluralRules('ru').select(count);
+    const label = { one: 'товар', few: 'товара', many: 'товаров', other: 'товаров' }[form];
+    return `${count} ${label}`;
+  }
   function soCard(o) {
     const [label, color] = SO_STATUS[o.status] || [o.status, 'secondary'];
     const open = ['new', 'confirmed', 'ready'].includes(o.status);
     const transfer = o.payment_method === 'transfer';
-    let pay = o.payment_method === 'on_site' ? 'Оплата на месте' : o.paid ? 'Оплачено' : o.payment_reported ? 'Чек на проверке' : 'Ждём перевод';
+    const paymentLabel = o.payment_method === 'on_site'
+      ? 'Оплата при получении'
+      : o.paid
+        ? 'Оплачено'
+        : o.payment_reported
+          ? 'Чек на проверке'
+          : 'Ждём перевод';
+    const deliveryLabel = o.delivery_method === 'delivery' ? 'Доставка' : 'Самовывоз';
+    const itemCount = o.items.reduce((count, item) => count + item.quantity, 0);
+    const contact = [o.client_name, o.phone].filter(Boolean).map(bkEsc).join(' · ');
+    const createdAt = (o.created_at || '').slice(0, 16).replace('T', ' ');
     const btn = (action, text, cls) => `<button type="button" class="btn btn-sm btn-${cls}" data-so-act="${action}" data-id="${o.id}">${text}</button>`;
     const actions = [];
     if (open && transfer && o.has_receipt) actions.push(`<a class="btn btn-sm btn-outline-secondary" href="/api/venue/shop-orders/${o.id}/receipt" target="_blank" rel="noopener">Чек</a>`);
@@ -2609,13 +2639,32 @@ function showState(id) {
     if (o.status === 'new') actions.push(btn('confirm', 'Принять', 'success'));
     if (o.status === 'new' || o.status === 'confirmed') actions.push(btn('ready', o.delivery_method === 'delivery' ? 'Отправлен' : 'Готов', 'info'));
     if (open) actions.push(btn('done', 'Выдан', 'primary'), btn('cancel', 'Отменить', 'outline-danger'));
-    return `<div class="card"><div class="card-body">
-      <div class="d-flex justify-content-between align-items-start gap-2">
-        <div><b>Заказ №${o.id}</b> <span class="badge bg-${color}">${label}</span><div class="small text-muted">${bkEsc(o.phone || '')}${o.client_name ? ' · ' + bkEsc(o.client_name) : ''} · ${bkEsc((o.created_at || '').slice(0, 16).replace('T', ' '))}</div></div>
-        <div class="fw-bold">${bkEsc(o.total)}</div>
+    const itemRows = o.items.map((item) => `
+      <li class="so-order-item">
+        <span class="so-order-item-name" title="${bkEsc(item.name)}">${bkEsc(item.name)}</span>
+        <span class="badge text-bg-light so-order-item-qty">× ${item.quantity}</span>
+      </li>`).join('');
+
+    return `<div class="card so-order-card"><div class="card-body">
+      <div class="so-order-head">
+        <div class="min-w-0">
+          <div class="so-order-title"><b>Заказ №${o.id}</b><span class="badge bg-${color}">${label}</span></div>
+          <div class="so-order-contact">${contact}</div>
+          <div class="so-order-time">${bkEsc(createdAt)}</div>
+        </div>
+        <div class="so-order-amount">${bkEsc(o.total)}<small>${soItemCountLabel(itemCount)}</small></div>
       </div>
-      <div class="small mt-2">${o.items.map((i) => `${bkEsc(i.name)} × ${i.quantity}`).join('<br>')}</div>
-      <div class="small text-muted mt-2">${o.delivery_method === 'delivery' ? '🚚 ' + bkEsc(o.address || 'Доставка') : '🏪 Самовывоз'} · ${pay}${o.comment ? '<br>💬 ' + bkEsc(o.comment) : ''}${o.staff_note ? '<br>📝 ' + bkEsc(o.staff_note) : ''}</div>
+      <div class="so-order-items">
+        <div class="so-order-items-head"><span>Состав заказа</span><span>${o.items.length} поз.</span></div>
+        <ul class="so-order-items-list">${itemRows}</ul>
+      </div>
+      <div class="so-order-facts">
+        <span class="badge text-bg-light">${deliveryLabel}</span>
+        <span class="badge text-bg-light">${paymentLabel}</span>
+      </div>
+      ${o.delivery_method === 'delivery' && o.address ? `<div class="so-order-detail"><span class="so-order-detail-label">Адрес:</span> ${bkEsc(o.address)}</div>` : ''}
+      ${o.comment ? `<div class="so-order-detail"><span class="so-order-detail-label">Комментарий:</span> ${bkEsc(o.comment)}</div>` : ''}
+      ${o.staff_note ? `<div class="so-order-detail"><span class="so-order-detail-label">Заметка:</span> ${bkEsc(o.staff_note)}</div>` : ''}
       ${actions.length ? `<div class="d-flex flex-wrap gap-2 mt-3">${actions.join('')}</div>` : ''}
     </div></div>`;
   }
