@@ -15,11 +15,11 @@ from app.db.session import get_db
 from app.config import settings
 from app.services.cashier_auth import CASHIER_SESSION_COOKIE, decode_cashier_token
 from app.services.admin_auth import is_admin_authenticated
-from app.services.app_settings import get_app_currency, get_bonus_expiry_months
+from app.services.app_settings import get_app_currency, get_bonus_expiry_months, get_calculator_enabled
 from app.services.showcase import get_photo_credits, get_showcase_photos
 from app.services.venue import public_venue_data
 from app.services.contacts import load_admin_contacts
-from app.services.shop import public_catalog
+from app.services.shop import public_catalog, public_product_item
 from app.services.fx_rates import fx_payload, get_cached_fx_rates
 from app.api.public import active_fuels
 from app.services.suspicious_activity import build_suspicious_activity_alerts
@@ -140,7 +140,7 @@ async def landing_page(request: Request, db: AsyncSession = Depends(get_db)):
     shared_product = None
     raw_shared = (request.query_params.get("product") or "").strip()
     if catalog and raw_shared.isdigit():
-        shared_product = next((p for p in catalog["products"] if p["id"] == int(raw_shared)), None)
+        shared_product = await public_product_item(db, int(raw_shared))
     return templates.TemplateResponse(
         request,
         "landing.html",
@@ -148,6 +148,7 @@ async def landing_page(request: Request, db: AsyncSession = Depends(get_db)):
             "shared_product": shared_product,
             "base_url": str(request.base_url).rstrip("/"),
             "fuels": await active_fuels(db),
+            "calculator_enabled": await get_calculator_enabled(db),
             "currency": await get_app_currency(db),
             # Без похода в интернет: курсы обновляет фоновая задача, страница берёт сохранённые
             "fx": fx_payload(await get_cached_fx_rates(db)),

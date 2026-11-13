@@ -8,6 +8,7 @@ from app.db.models import AppSetting
 
 BONUS_EXPIRY_MONTHS_KEY = "bonus_expiry_months"
 CURRENCY_KEY = "currency"
+CALCULATOR_ENABLED_KEY = "landing_calculator_enabled"
 SUPPORTED_CURRENCIES = ("TJS", "RUB", "USD")
 
 
@@ -66,6 +67,16 @@ async def get_bonus_expiry_months(session: AsyncSession) -> int:
         return max(1, int(raw))
     except (TypeError, ValueError):
         return max(1, int(settings.BONUS_EXPIRY_MONTHS or 12))
+
+
+async def get_calculator_enabled(session: AsyncSession) -> bool:
+    # Пока админ не переключал, калькулятор показан
+    return (await get_setting(session, CALCULATOR_ENABLED_KEY)) != "0"
+
+
+async def set_calculator_enabled(session: AsyncSession, enabled: bool) -> bool:
+    await set_setting(session, CALCULATOR_ENABLED_KEY, "1" if enabled else "0")
+    return enabled
 
 
 def normalize_currency(value: str | None) -> str | None:

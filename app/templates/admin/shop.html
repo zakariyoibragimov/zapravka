@@ -239,7 +239,7 @@
     const list = shop.products.filter((p) => !current || (current === 'none' ? !p.category_id : String(p.category_id) === current));
     document.getElementById('shopProducts').innerHTML = list.length ? list.map((p) => `
       <tr class="${p.is_active ? '' : 'prod-inactive'}">
-        <td>${p.photo_url ? `<img class="prod-thumb" src="${esc(p.photo_url)}" alt="">` : `<div class="prod-thumb">${esc((shop.categories.find((c) => c.id === p.category_id) || {}).emoji || '📦')}</div>`}</td>
+        <td>${p.photo_url ? `<img class="prod-thumb" src="${esc(p.thumb_url || p.photo_url)}" alt="">` : `<div class="prod-thumb">${esc((shop.categories.find((c) => c.id === p.category_id) || {}).emoji || '📦')}</div>`}</td>
         <td><div class="prod-name">${esc(p.name)}</div>${p.description ? `<div class="prod-desc" title="${esc(p.description)}">${esc(p.description)}</div>` : ''}
           ${p.external_code || p.stock_qty != null ? `<div class="prod-meta">${p.external_code ? `<i class="bi bi-upc"></i> ${esc(p.external_code)}` : ''}${p.stock_qty != null ? ` · ${esc(sp('fQty'))}: <b>${p.stock_qty}</b>` : ''}</div>` : ''}</td>
         <td><span class="prod-cat${p.category_id ? '' : ' none'}">${esc(catName(p.category_id))}</span></td>

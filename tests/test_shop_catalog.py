@@ -3,7 +3,7 @@ from __future__ import annotations
 import io
 
 import pytest
-from httpx import AsyncClient
+from httpx import ASGITransport, AsyncClient
 from PIL import Image
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -59,7 +59,7 @@ async def test_catalog_is_managed_by_admin_and_hidden_until_enabled(client: Asyn
     assert first.status_code == 200 and first.json()["photo_url"].endswith(".webp")
     second = (await client.post(f"/api/admin/shop/products/{cola['id']}/photo", files={"file": ("b.jpg", _jpeg(), "image/jpeg")})).json()
     files = list((isolated_upload_dir / "shop").iterdir())
-    assert len(files) == 2 and len(second["photos"]) == 2
+    assert len(files) == 4 and len(second["photos"]) == 2  # по полной копии и миниатюре на каждое фото
     assert second["photo_url"] == first.json()["photo_url"] == second["photos"][0]["url"]
     pub = (await client.get("/api/public/landing")).json()["catalog"]["products"]
     assert next(p for p in pub if p["name"] == "Кола 0.5")["photos"] == [x["url"] for x in second["photos"]]
@@ -68,7 +68,7 @@ async def test_catalog_is_managed_by_admin_and_hidden_until_enabled(client: Asyn
     assert covered["photo_url"].endswith(extra) and len(covered["photos"]) == 2
     removed = (await client.delete(f"/api/admin/shop/products/{cola['id']}/photo?name={extra}")).json()
     assert len(removed["photos"]) == 1
-    assert len(list((isolated_upload_dir / "shop").iterdir())) == 1
+    assert len(list((isolated_upload_dir / "shop").iterdir())) == 2
     second = (await client.post(f"/api/admin/shop/products/{cola['id']}/photo", files={"file": ("c.jpg", _jpeg(), "image/jpeg")})).json()
     bad = await client.post(f"/api/admin/shop/products/{cola['id']}/photo", files={"file": ("a.jpg", b"nope", "image/jpeg")})
     assert bad.status_code == 400
@@ -106,6 +106,52 @@ async def test_admin_shop_page(client: AsyncClient):
     await _login_admin(client)
     page = await client.get("/admin/shop")
     assert page.status_code == 200 and 'id="shopProducts"' in page.text and 'href="/admin/shop"' in page.text
+
+
+async def test_public_catalog_pages_and_thumbnails(client: AsyncClient, isolated_upload_dir):
+    assert (await client.get("/api/public/catalog")).status_code == 404  # раздел выключен по умолчанию
+    await _login_admin(client)
+    await client.put("/api/admin/shop/enabled", json={"enabled": True})
+    drinks = (await client.post("/api/admin/shop/categories", json={"name": "Напитки"})).json()
+    for i in range(25):
+        await client.post("/api/admin/shop/products", json={"category_id": drinks["id"], "name": f"Товар {i:02d}", "price": "5"})
+
+    page1 = (await client.get("/api/public/catalog")).json()
+    page2 = (await client.get("/api/public/catalog?page=2")).json()
+    assert len(page1["products"]) == 24 and page1["has_more"] is True and page1["total"] == 25
+    assert len(page2["products"]) == 1 and page2["has_more"] is False
+    assert {p["name"] for p in page1["products"]}.isdisjoint({p["name"] for p in page2["products"]})
+    assert (await client.get("/api/public/catalog?page=0")).status_code == 422
+
+    product = page2["products"][0]
+    photo = await client.post(f"/api/admin/shop/products/{product['id']}/photo", files={"file": ("a.jpg", _jpeg(), "image/jpeg")})
+    thumb = (await client.get("/api/public/catalog?page=2")).json()["products"][0]
+    thumb_name = thumb["thumb_url"].rsplit("/", 1)[-1]
+    assert thumb_name.endswith("_thumb.webp") and (isolated_upload_dir / "shop" / thumb_name).is_file()
+    assert thumb["photo_url"] == photo.json()["photo_url"]
+
+    # Без файла миниатюры (старые фото) вместо неё отдаётся полное фото
+    (isolated_upload_dir / "shop" / thumb_name).unlink()
+    fallback = (await client.get("/api/public/catalog?page=2")).json()["products"][0]
+    assert fallback["thumb_url"] == fallback["photo_url"]
+
+
+async def test_shop_photos_are_cached_long_term(isolated_upload_dir):
+    from fastapi import FastAPI
+
+    from app.main import _ImmutableStaticFiles
+
+    shop = isolated_upload_dir / "shop"
+    shop.mkdir()
+    (shop / "product-1-abc.webp").write_bytes(b"RIFFxxxxWEBP")
+    mini = FastAPI()
+    mini.mount("/uploads/shop", _ImmutableStaticFiles(directory=shop))
+    transport = ASGITransport(app=mini)
+    async with AsyncClient(transport=transport, base_url="http://test") as http:
+        hit = await http.get("/uploads/shop/product-1-abc.webp")
+        miss = await http.get("/uploads/shop/nope.webp")
+    assert hit.status_code == 200 and hit.headers["cache-control"] == "public, max-age=31536000, immutable"
+    assert miss.status_code == 404 and "cache-control" not in miss.headers
 
 
 def _xlsx_like_1c() -> bytes:

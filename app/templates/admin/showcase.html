@@ -47,11 +47,11 @@
 </div>
 
 <div class="showcase-grid">
-  {% for slot, title in [('drinks', 'Напитки'), ('coffee', 'Кофе и чай'), ('snacks', 'Снеки и сладости'), ('auto', 'Автотовары'), ('wash', 'Автомойка')] %}
+  {% for slot, title in [('drinks', 'Напитки'), ('coffee', 'Кофе и чай'), ('snacks', 'Снеки и сладости'), ('auto', 'Автотовары'), ('wash', 'Автомойка'), ('hero', 'Фон первого экрана')] %}
   <div class="showcase-slot" id="slot-{{ slot }}" data-slot="{{ slot }}">
     <div class="showcase-preview">
       <img alt="{{ title }}" hidden>
-      <div class="showcase-art-wrap">{{ showcase_art(slot) }}</div>
+      <div class="showcase-art-wrap">{% if slot == 'hero' %}<div class="showcase-art" style="background:#0b1324"></div>{% else %}{{ showcase_art(slot) }}{% endif %}</div>
       <span class="showcase-badge" data-sc="badgeArt">Иллюстрация</span>
     </div>
     <div class="card-body p-3">
@@ -80,14 +80,14 @@
       pageTitle: 'Showcase', pageSubtitle: 'Shop and car wash photos on the website', openSite: 'View on website',
       hint: 'Up to 8 photos per section: they rotate on the website and can be swiped in the app. The first photo is the main one. JPG, PNG or WebP up to 8 MB; we resize photos and remove location data.',
       badgeArt: 'Illustration', badgePhoto: 'Photo', upload: 'Add photos', delete: 'Delete photo',
-      slot_drinks: 'Drinks', slot_coffee: 'Coffee & tea', slot_snacks: 'Snacks & sweets', slot_auto: 'Car supplies', slot_wash: 'Car wash',
+      slot_drinks: 'Drinks', slot_coffee: 'Coffee & tea', slot_snacks: 'Snacks & sweets', slot_auto: 'Car supplies', slot_wash: 'Car wash', slot_hero: 'Hero background',
       uploaded: 'Photos uploaded', deleted: 'Photo deleted', error: 'Could not save the photo', confirmDelete: 'Delete this photo?', mainPhoto: 'main',
     },
     tg: {
       pageTitle: 'Витрина', pageSubtitle: 'Аксҳои мағоза ва мошиншӯӣ дар сайт', openSite: 'Дидан дар сайт',
       hint: 'То 8 акс дар ҳар бахш: дар сайт иваз мешаванд, дар барнома варақ зада мешаванд. Акси аввал — асосӣ. JPG, PNG ё WebP то 8 МБ.',
       badgeArt: 'Тасвир', badgePhoto: 'Акс', upload: 'Илова кардани акс', delete: 'Нест кардани акс',
-      slot_drinks: 'Нӯшокиҳо', slot_coffee: 'Қаҳва ва чой', slot_snacks: 'Газакҳо ва ширинӣ', slot_auto: 'Молҳои автомобилӣ', slot_wash: 'Мошиншӯӣ',
+      slot_drinks: 'Нӯшокиҳо', slot_coffee: 'Қаҳва ва чой', slot_snacks: 'Газакҳо ва ширинӣ', slot_auto: 'Молҳои автомобилӣ', slot_wash: 'Мошиншӯӣ', slot_hero: 'Фони аввалин экран',
       uploaded: 'Акс бор карда шуд', deleted: 'Акс нест карда шуд', error: 'Аксро сабт кардан нашуд', confirmDelete: 'Ин аксро нест мекунед?', mainPhoto: 'асосӣ',
     },
   };
@@ -146,6 +146,8 @@
     const card = document.getElementById(`slot-${slot}`);
     card.classList.add('busy');
     let uploaded = 0;
+    let failed = 0;
+    let lastError = '';
     try {
       for (const file of files) {
         const form = new FormData();
@@ -153,12 +155,14 @@
         const r = await fetch(`/api/admin/showcase/${slot}`, { method: 'POST', body: form, credentials: 'include' });
         const data = await r.json().catch(() => ({}));
         if (!r.ok) {
-          showToast(data.detail || sc('error'), 'danger');
-          break;
+          failed += 1;
+          lastError = data.detail || sc('error');
+          continue;
         }
         uploaded += 1;
       }
       if (uploaded) showToast(`${sc('uploaded')}: ${uploaded}`, 'success');
+      if (failed) showToast(`${lastError} (${failed} из ${files.length})`, 'danger');
     } catch {
       showToast(sc('error'), 'danger');
     } finally {

@@ -10,6 +10,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     Enum,
+    Index,
     ForeignKey,
     Integer,
     LargeBinary,
@@ -145,6 +146,8 @@ class ShopProduct(Base):
     """Товар магазина: цена, фото и отметки «Хит», «Новинка», «Нет в наличии»."""
 
     __tablename__ = "shop_products"
+    # Публичный каталог фильтрует по is_active и сортирует по sort_order, id — постраничная выборка идёт по индексу
+    __table_args__ = (Index("ix_shop_products_catalog", "is_active", "sort_order", "id"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     category_id: Mapped[Optional[int]] = mapped_column(

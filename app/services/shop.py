@@ -11,7 +11,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any, Optional
 
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
@@ -23,6 +23,9 @@ from app.utils.datetime import local_today
 SHOP_ENABLED_KEY = "shop_catalog_enabled"
 URL_PREFIX = "/uploads/shop"
 MAX_PRODUCT_PHOTOS = 8
+SHOP_PAGE_SIZE = 24
+THUMB_SIDE_PX = 480
+THUMB_QUALITY = 80
 
 __all__ = ["MAX_UPLOAD_BYTES", "ShopError"]
 
@@ -67,6 +70,20 @@ def _photo_names(product: ShopProduct) -> list[str]:
     return ([product.photo] if product.photo else []) + [x.filename for x in product.extra_photos]
 
 
+def thumb_name(filename: str) -> str:
+    """Миниатюра лежит рядом с фото: product-5-abc.webp -> product-5-abc_thumb.webp."""
+    return f"{filename.rsplit('.', 1)[0]}_thumb.webp"
+
+
+def _thumb_url(filename: Optional[str]) -> Optional[str]:
+    """Миниатюра, если есть файл; у фото, загруженных до миниатюр, — полный размер."""
+    if not filename:
+        return None
+    if (shop_dir() / thumb_name(filename)).is_file():
+        return f"{URL_PREFIX}/{thumb_name(filename)}"
+    return f"{URL_PREFIX}/{filename}"
+
+
 def product_payload(product: ShopProduct) -> dict[str, Any]:
     names = _photo_names(product)
     return {
@@ -79,6 +96,7 @@ def product_payload(product: ShopProduct) -> dict[str, Any]:
         "external_code": product.external_code,
         "stock_qty": product.stock_qty,
         "photo_url": f"{URL_PREFIX}/{product.photo}" if product.photo else None,
+        "thumb_url": _thumb_url(product.photo),
         "photos": [{"name": n, "url": f"{URL_PREFIX}/{n}"} for n in names],
         "is_hit": product.is_hit,
         "is_new": product.is_new,
@@ -124,6 +142,16 @@ async def check_category_exists(session: AsyncSession, category_id: Optional[int
 def _remove_photo_file(name: Optional[str]) -> None:
     if name and "/" not in name and "\\" not in name:
         (shop_dir() / name).unlink(missing_ok=True)
+        (shop_dir() / thumb_name(name)).unlink(missing_ok=True)
+
+
+def with_thumbs(names: set[str]) -> set[str]:
+    """Имена фото вместе с их миниатюрами — чтобы очистка не удалила миниатюры используемых фото."""
+    return names | {thumb_name(n) for n in names}
+
+
+def _make_product_images(data: bytes) -> tuple[bytes, bytes]:
+    return _normalize_image(data), _normalize_image(data, THUMB_SIDE_PX, THUMB_QUALITY)
 
 
 async def save_product_photo(session: AsyncSession, product: ShopProduct, data: bytes) -> str:
@@ -131,11 +159,12 @@ async def save_product_photo(session: AsyncSession, product: ShopProduct, data: 
     if len(_photo_names(product)) >= MAX_PRODUCT_PHOTOS:
         raise ShopError(f"Не больше {MAX_PRODUCT_PHOTOS} фото у товара")
     try:
-        webp = await asyncio.to_thread(_normalize_image, data)
+        webp, thumb = await asyncio.to_thread(_make_product_images, data)
     except ShowcaseError as exc:
         raise ShopError(str(exc)) from exc
     filename = f"product-{product.id}-{uuid.uuid4().hex[:10]}.webp"
     (shop_dir() / filename).write_bytes(webp)
+    (shop_dir() / thumb_name(filename)).write_bytes(thumb)
     if product.photo:
         product.extra_photos.append(ShopProductPhoto(filename=filename))
     else:
@@ -203,25 +232,56 @@ async def shop_bonus_percent(session: AsyncSession) -> Optional[str]:
     return f"{max(float(r.accrual_value) for r in rules):g}"
 
 
-async def public_catalog(session: AsyncSession) -> Optional[dict[str, Any]]:
-    """Каталог для сайта и приложения: только если раздел включён; скрытые товары и категории не попадают."""
+PUBLIC_PRODUCT_FIELDS = ("id", "category_id", "name", "description", "price", "old_price", "photo_url", "thumb_url", "is_hit", "is_new", "in_stock", "stock_qty")
+
+
+def _public_product_item(product: ShopProduct) -> dict[str, Any]:
+    payload = product_payload(product)
+    item = {k: v for k, v in payload.items() if k in PUBLIC_PRODUCT_FIELDS}
+    item["photos"] = [x["url"] for x in payload["photos"]]
+    return item
+
+
+def _public_product_conditions(active_category_ids: set[int]) -> list[Any]:
+    return [
+        ShopProduct.is_active.is_(True),
+        or_(ShopProduct.category_id.is_(None), ShopProduct.category_id.in_(active_category_ids)),
+    ]
+
+
+async def public_catalog(session: AsyncSession, page: int = 1) -> Optional[dict[str, Any]]:
+    """Каталог для сайта и приложения, страница за страницей. Только если раздел включён; скрытые товары и категории не попадают."""
     if not await get_shop_enabled(session):
         return None
     categories = await list_categories(session, only_active=True)
-    active_ids = {c.id for c in categories}
-    products = [
-        p for p in await list_products(session, only_active=True)
-        if p.category_id is None or p.category_id in active_ids
-    ]
-    public_fields = ("id", "category_id", "name", "description", "price", "old_price", "photo_url", "is_hit", "is_new", "in_stock", "stock_qty")
-    def public_product(p: ShopProduct) -> dict[str, Any]:
-        payload = product_payload(p)
-        item = {k: v for k, v in payload.items() if k in public_fields}
-        item["photos"] = [x["url"] for x in payload["photos"]]
-        return item
-
+    conditions = _public_product_conditions({c.id for c in categories})
+    total = (await session.execute(select(func.count()).select_from(ShopProduct).where(*conditions))).scalar_one()
+    stmt = (
+        select(ShopProduct)
+        .where(*conditions)
+        .order_by(ShopProduct.sort_order, ShopProduct.id)
+        .offset((page - 1) * SHOP_PAGE_SIZE)
+        .limit(SHOP_PAGE_SIZE)
+    )
+    products = (await session.execute(stmt)).scalars().all()
+    used_ids = (await session.execute(select(ShopProduct.category_id).where(*conditions).distinct())).scalars().all()
     return {
         "categories": [{k: v for k, v in category_payload(c).items() if k in ("id", "name", "emoji")} for c in categories],
-        "products": [public_product(p) for p in products],
+        "category_ids": sorted({cid for cid in used_ids if cid is not None}),
+        "products": [_public_product_item(p) for p in products],
+        "page": page,
+        "page_size": SHOP_PAGE_SIZE,
+        "total": total,
+        "has_more": page * SHOP_PAGE_SIZE < total,
         "bonus_percent": await shop_bonus_percent(session),
     }
+
+
+async def public_product_item(session: AsyncSession, product_id: int) -> Optional[dict[str, Any]]:
+    """Один публичный товар (для ссылки на товар), независимо от страницы каталога."""
+    if not await get_shop_enabled(session):
+        return None
+    categories = await list_categories(session, only_active=True)
+    conditions = _public_product_conditions({c.id for c in categories})
+    product = (await session.execute(select(ShopProduct).where(ShopProduct.id == product_id, *conditions))).scalar_one_or_none()
+    return _public_product_item(product) if product else None

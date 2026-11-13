@@ -89,8 +89,10 @@ from app.services.app_settings import (
     SUPPORTED_CURRENCIES,
     get_app_currency,
     get_bonus_expiry_months,
+    get_calculator_enabled,
     get_setting_entry,
     normalize_currency,
+    set_calculator_enabled,
     set_setting,
 )
 from app.services.cashier_auth import hash_password
@@ -111,6 +113,10 @@ class BonusExpirySettingsIn(BaseModel):
 
 class CurrencySettingsIn(BaseModel):
     currency: str = Field(min_length=3, max_length=3)
+
+
+class CalculatorSettingsIn(BaseModel):
+    enabled: bool
 
 
 class CancelReceiptRequest(BaseModel):
@@ -355,6 +361,25 @@ async def update_currency_settings(body: CurrencySettingsIn, db: AsyncSession = 
     )
     await db.commit()
     return {"currency": currency, "supported": list(SUPPORTED_CURRENCIES), "source": "admin"}
+
+
+@router.get("/settings/calculator")
+async def get_calculator_settings(db: AsyncSession = Depends(get_db)):
+    return {"enabled": await get_calculator_enabled(db)}
+
+
+@router.put("/settings/calculator")
+async def update_calculator_settings(body: CalculatorSettingsIn, db: AsyncSession = Depends(get_db)):
+    enabled = await set_calculator_enabled(db, body.enabled)
+    await log_action(
+        db,
+        actor_type="admin",
+        actor_name=_admin_actor_name(),
+        action="calculator_enabled" if enabled else "calculator_disabled",
+        entity_type="setting",
+    )
+    await db.commit()
+    return {"enabled": enabled}
 
 
 @router.post("/cancel-receipt")

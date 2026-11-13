@@ -130,7 +130,7 @@
       position: relative;
       overflow: hidden;
       color: #fff;
-      background: radial-gradient(ellipse at 70% 30%, rgba(12,34,99,.8) 0%, rgba(5,11,38,.7) 45%, rgba(2,4,12,.6) 80%);
+      background: #0b1324;
       padding: clamp(48px, 8vw, 96px) 0 clamp(64px, 10vw, 120px);
     }
     .hero::before {
@@ -191,7 +191,7 @@
       50% { transform: translateY(-14px) rotateY(5deg) rotateX(-2deg); }
     }
     .phone {
-      position: relative; width: min(300px, 70vw); aspect-ratio: 9 / 18.5;
+      position: relative; width: min(260px, 64vw); aspect-ratio: 9 / 18.5;
       border-radius: 42px; padding: 12px;
       background: linear-gradient(145deg, #1a2140, #0b1022 40%);
       box-shadow: 0 0 0 2px #1d2540, 0 40px 80px rgba(0,0,0,.55), 0 0 60px rgba(61,139,255,.18);
@@ -258,7 +258,7 @@
     .chip-bonus.pop .chip-inner { animation: chipBob 5s ease-in-out infinite, chipPop .6s ease; }
     @keyframes chipPop { 0% { scale: 1; } 40% { scale: 1.12; } 100% { scale: 1; } }
     @media (max-width: 560px) {
-      .phone { width: min(230px, 58vw); border-radius: 34px; padding: 9px; }
+      .phone { width: min(200px, 52vw); border-radius: 34px; padding: 9px; }
       .phone .screen { border-radius: 26px; }
       .phone-wrap { padding: 8px 0; width: min(100%, 360px); }
       .chip-inner { padding: 8px 10px 8px 8px; gap: 8px; }
@@ -335,6 +335,26 @@
     }
     .step h3 { font-size: 19px; color: var(--ink); margin-bottom: 8px; }
     .step p { color: var(--muted); font-size: 15px; }
+
+    .calc {
+      display: grid; gap: 20px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 24px; box-shadow: 0 8px 24px rgba(15,32,58,.05);
+    }
+    @media (min-width: 860px) { .calc { grid-template-columns: 1fr 1fr; align-items: center; padding: 36px; } }
+    .calc-field + .calc-field { margin-top: 16px; }
+    .calc label { display: block; font-size: 14px; color: var(--muted); margin-bottom: 6px; }
+    .calc select, .calc input {
+      width: 100%; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: #fff;
+      font: inherit; font-size: 17px; color: var(--ink);
+    }
+    .calc select:focus, .calc input:focus { outline: none; border-color: var(--neon); box-shadow: 0 0 0 3px rgba(61,139,255,.15); }
+    .calc-result { background: linear-gradient(145deg, #0b1d45, #050b26); color: #fff; border-radius: 20px; padding: 24px; }
+    .calc-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,.1); }
+    .calc-row:first-child { padding-top: 0; }
+    .calc-row span { color: rgba(255,255,255,.75); font-size: 15px; }
+    .calc-row b { font-size: 20px; color: #fff; white-space: nowrap; }
+    .calc-row.calc-main b { font-size: 26px; color: #7fb6ff; }
+    .calc-note { font-size: 12px; color: rgba(255,255,255,.6); margin-top: 12px; }
 
     .prices { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
     .price {
@@ -530,6 +550,19 @@
     .slide-dots i { width: 7px; height: 7px; border-radius: 999px; background: rgba(255,255,255,.55); box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: width .3s ease, background .3s ease; }
     .slide-dots i.active { width: 20px; background: #fff; }
     .shop-card:hover .shop-media .photo-slides img { transform: none; }
+
+    /* ---- Фото-слайдер на фоне первого экрана: Ken Burns + затухание, затемнение слева для текста ---- */
+    .hero-bg { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+    .hero-bg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 70% center; opacity: 0; transform: scale(1); transition: opacity 1.2s ease, transform 6s linear; }
+    .hero-bg img.active { opacity: 1; transform: scale(1.07); }
+    /* Уходящее фото сначала затухает, и только потом сбрасывает масштаб */
+    .hero-bg img:not(.active) { transition: opacity 1.2s ease, transform 0s linear 1.2s; }
+    .hero-bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(11, 19, 36, 0.92) 0%, rgba(11, 19, 36, 0.7) 40%, rgba(11, 19, 36, 0.15) 100%); }
+    @media (max-width: 767px) {
+      .hero-bg img { object-position: 75% center; }
+      .hero-bg::after { background: linear-gradient(180deg, rgba(11, 19, 36, 0.8) 0%, rgba(11, 19, 36, 0.55) 100%); }
+    }
+    @media (prefers-reduced-motion: reduce) { .hero-bg img, .hero-bg img:not(.active) { transform: scale(1); transition: opacity .6s ease; } }
 
     /* ---- Магазин: «Открыто сейчас» и акции ---- */
     .open-badge { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 800; }
@@ -1061,6 +1094,14 @@
 
 <main>
   <section class="hero">
+    {% set hero_photos = showcase_photos.get('hero', []) %}
+    {%- if hero_photos %}
+    <div class="hero-bg" aria-hidden="true">
+      {%- for photo in hero_photos[:6] %}
+      <img src="{{ photo.url }}" alt=""{% if not loop.first %} loading="lazy"{% endif %}{% if loop.first %} class="active"{% endif %}>
+      {%- endfor %}
+    </div>
+    {%- endif %}
     <div class="wrap hero-grid">
       <div>
         <span class="kicker" data-i18n="heroKicker">Бонусная программа АЗС</span>
@@ -1178,6 +1219,113 @@
     </div>
   </section>
 
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      var root = document.querySelector('#calc .calc');
+      if (!root) return;
+      var fuel = document.getElementById('calcFuel');
+      var liters = document.getElementById('calcLiters');
+      var amount = document.getElementById('calcAmount');
+      var source = 'liters';
+      var redeemPct = parseFloat(root.dataset.redeemPercent) || 0;
+      var currency = root.dataset.calcCurrency || '';
+      var out = {
+        total: document.getElementById('calcTotal'),
+        bonus: document.getElementById('calcBonus'),
+        spend: document.getElementById('calcSpend')
+      };
+      var seq = 0;
+
+      var WORDS = {
+        ru: { bonus: 'бонусов', perLiter: 'л', cur: { TJS: 'смн', RUB: '₽', USD: '$' } },
+        tg: { bonus: 'бонус', perLiter: 'л', cur: { TJS: 'смн', RUB: '₽', USD: '$' } },
+        en: { bonus: 'bonuses', perLiter: 'l', cur: { TJS: 'TJS', RUB: '₽', USD: '$' } }
+      };
+
+      function fmt(n, digits, locale) {
+        return n.toLocaleString(locale, { maximumFractionDigits: digits });
+      }
+      function show(total, bonus, locale, symbol, W) {
+        out.total.textContent = fmt(total, 2, locale) + ' ' + symbol;
+        out.bonus.textContent = fmt(bonus, 2, locale) + ' ' + W.bonus;
+        out.spend.textContent = fmt(total * redeemPct / 100, 0, locale) + ' ' + symbol;
+      }
+      function update() {
+        var lang = document.documentElement.lang || 'ru';
+        var W = WORDS[lang] || WORDS.ru;
+        var locale = lang === 'en' ? 'en-US' : 'ru-RU';
+        var symbol = W.cur[currency] || currency;
+        Array.prototype.forEach.call(fuel.options, function (opt) {
+          opt.textContent = opt.dataset.name + ' — ' + opt.dataset.price + ' ' + symbol + ' / ' + W.perLiter;
+        });
+        var mine = ++seq;
+        var value = parseFloat(source === 'amount' ? amount.value : liters.value);
+        if (!(value > 0)) {
+          show(0, 0, locale, symbol, W);
+          return;
+        }
+        if (source === 'liters' && value > 200) {
+          value = 200;
+          liters.value = 200;
+        }
+        var params = new URLSearchParams({ fuel_id: fuel.value });
+        params.set(source === 'amount' ? 'amount' : 'liters', value);
+        fetch('/api/public/bonus-preview?' + params.toString(), { cache: 'no-store' })
+          .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+          .then(function (d) {
+            if (mine !== seq) return;
+            if (source === 'amount') liters.value = d.liters; else amount.value = d.amount;
+            show(parseFloat(d.amount), parseFloat(d.bonus), locale, symbol, W);
+          })
+          .catch(function () {
+            if (mine !== seq) return;
+            out.total.textContent = '—';
+            out.bonus.textContent = '—';
+            out.spend.textContent = '—';
+          });
+      }
+      fuel.addEventListener('change', update);
+      document.addEventListener('ravil:langchange', update);
+      liters.addEventListener('input', function () { source = 'liters'; update(); });
+      amount.addEventListener('input', function () { source = 'amount'; update(); });
+      update();
+    });
+  </script>
+
+  <section class="section" id="calc" style="padding-top:0"{% if not fuels or calculator_enabled == false %} hidden{% endif %}>
+    <div class="wrap">
+      <div class="section-head">
+        <div class="eyebrow" data-i18n="calcEyebrow">Калькулятор</div>
+        <h2 data-i18n="calcTitle">Сколько бонусов вы получите</h2>
+        <p data-i18n="calcLead">Выберите топливо и количество литров — и увидите ориентировочный результат.</p>
+      </div>
+      <div class="calc" data-redeem-percent="{{ max_redemption_percent }}" data-calc-currency="{{ currency }}">
+        <div>
+          <div class="calc-field">
+            <label for="calcFuel" data-i18n="calcFuelLabel">Какое топливо заправляете</label>
+            <select id="calcFuel">
+              {% for fuel in fuels %}<option value="{{ fuel.id }}" data-name="{{ fuel.name }}" data-price="{{ fuel.price }}">{{ fuel.name }} — {{ fuel.price }} {{ currency }} / л</option>{% endfor %}
+            </select>
+          </div>
+          <div class="calc-field">
+            <label for="calcLiters" data-i18n="calcLitersLabel">Сколько литров</label>
+            <input id="calcLiters" type="number" min="1" max="200" step="any" value="30" inputmode="decimal">
+          </div>
+          <div class="calc-field">
+            <label for="calcAmount" data-i18n="calcAmountLabel">Или сумма заправки</label>
+            <input id="calcAmount" type="number" min="0" step="any" inputmode="decimal">
+          </div>
+        </div>
+        <div class="calc-result">
+          <div class="calc-row"><span data-i18n="calcCostLabel">Стоимость заправки</span><b id="calcTotal">—</b></div>
+          <div class="calc-row calc-main"><span data-i18n="calcBonusLabel">Бонусы вам начислим</span><b id="calcBonus">—</b></div>
+          <div class="calc-row"><span data-i18n="calcSpendLabel">Этими бонусами можно оплатить до</span><b id="calcSpend">—</b></div>
+          <p class="calc-note" data-i18n="calcNote">Расчёт ориентировочный. Точная сумма зависит от действующих правил и акций на АЗС.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section class="section" id="prices" style="padding-top:0"{% if not fuels %} hidden{% endif %}>
     <div class="wrap">
       <div class="section-head prices-head">
@@ -1247,7 +1395,7 @@
           <div class="product-media">
             {% if p.photos and p.photos|length > 1 %}<div class="product-slides">{% for u in p.photos %}<img src="{{ u }}" alt="{{ p.name }}" loading="lazy">{% endfor %}</div>
             <div class="product-dots">{% for u in p.photos %}<i{% if loop.first %} class="on"{% endif %}></i>{% endfor %}</div>
-            {% elif p.photo_url %}<img src="{{ p.photo_url }}" alt="{{ p.name }}" loading="lazy">
+            {% elif p.photo_url %}<img src="{{ p.thumb_url or p.photo_url }}" alt="{{ p.name }}" loading="lazy">
             {% else %}<span class="product-emoji" aria-hidden="true">{{ cat_emoji.get(p.category_id, '🛒') }}</span>{% endif %}
             {% if p.old_price and p.price and (p.old_price | float) > (p.price | float) %}<span class="product-sale">−{{ ((1 - (p.price | float) / (p.old_price | float)) * 100) | round | int }}%</span>{% endif %}
             {% if p.is_hit %}<span class="product-tag hit" data-i18n="shopHit">Хит</span>
@@ -1578,6 +1726,7 @@
         faq3Q: 'Оё бонусҳо месӯзанд?', faq3A: 'Бонусҳо', faq3B: 'моҳ аз лаҳзаи ҳисоб амал мекунанд. Санаи наздиктарини сӯхтан дар экрани асосии барнома намоён аст.',
         faq4Q: 'Оё аккаунтро нест кардан мумкин аст?', faq4A: 'Бале, дар профили барнома ё мувофиқи дастур дар саҳифаи',
         footerAbout: 'Барномаи бонусии шабакаи АЗС RAVIL.', footerClients: 'Ба мизоҷон', footerPrivacy: 'Сиёсати махфият', footerDeletion: 'Нест кардани аккаунт', footerSupport: 'Дастгирӣ', footerStaff: 'Вуруди кормандон',
+        calcEyebrow: 'Ҳисобкунак', calcTitle: 'Чанд бонус мегиред', calcLead: 'Сӯзишворӣ ва шумори литрро интихоб кунед — натиҷаи тахминиро мебинед.', calcFuelLabel: 'Кадом сӯзишворӣ мегиред', calcLitersLabel: 'Чанд литр', calcAmountLabel: 'Ё маблағи пардохт', calcCostLabel: 'Арзиши сӯзишворӣ', calcBonusLabel: 'Бонусҳое, ки ҳисоб мешаванд', calcSpendLabel: 'Бо ин бонусҳо пардохт кардан мумкин то', calcNote: 'Ҳисоб тахминӣ аст. Маблағи дақиқ ба қоидаю аксияҳои амалкунанда вобаста аст.',
       },
       en: {
         shopHit: 'Hit', shopNew: 'New', shopAllCats: 'All', shopAllCatalog: 'Full catalog in the app', shopSearchPh: 'Search products', shopSearchEmpty: 'Nothing found', buyPromptText: 'Sign in to your account to continue your purchase.', buyPromptLogin: 'Sign in to your account', buyPromptLater: 'Later', shopBonusNote: 'Bonus back',
@@ -1618,6 +1767,7 @@
         faq3Q: 'Do bonuses expire?', faq3A: 'Bonuses stay valid for', faq3B: 'months after they are earned. The nearest expiry date is shown on the app’s home screen.',
         faq4Q: 'Can I delete my account?', faq4A: 'Yes, in the app profile or by following the instructions on the page',
         footerAbout: 'Rewards program of the RAVIL fuel station network.', footerClients: 'For clients', footerPrivacy: 'Privacy policy', footerDeletion: 'Account deletion', footerSupport: 'Support', footerStaff: 'Staff sign-in',
+        calcEyebrow: 'Calculator', calcTitle: 'How many bonuses you will get', calcLead: 'Choose the fuel and the number of liters to see an approximate result.', calcFuelLabel: 'Which fuel you are buying', calcLitersLabel: 'How many liters', calcAmountLabel: 'Or the amount you pay', calcCostLabel: 'Fuel cost', calcBonusLabel: 'Bonuses you will earn', calcSpendLabel: 'You can pay with these bonuses up to', calcNote: 'The calculation is approximate. The exact amount depends on current rules and station promotions.',
       },
     };
     const CURRENCY = {
@@ -1678,6 +1828,7 @@
       document.querySelectorAll('.lang-switch [data-lang]').forEach((btn) => {
         btn.setAttribute('aria-pressed', String(btn.dataset.lang === lang));
       });
+      document.dispatchEvent(new Event('ravil:langchange'));
     }
 
     let lang = 'ru';
@@ -1987,6 +2138,18 @@
       // Галереи сменяются вразнобой, чтобы не мигали одновременно
       setTimeout(() => setInterval(() => { if (!document.hidden) show(current + 1); }, 4000), index * 700);
     });
+
+    // ---- Фон первого экрана: плавная смена фото каждые 5.5 с ----
+    const heroPhotos = document.querySelectorAll('.hero-bg img');
+    if (heroPhotos.length > 1) {
+      let heroIndex = 0;
+      setInterval(() => {
+        if (document.hidden) return;
+        heroPhotos[heroIndex].classList.remove('active');
+        heroIndex = (heroIndex + 1) % heroPhotos.length;
+        heroPhotos[heroIndex].classList.add('active');
+      }, 5500);
+    }
 
     // ---- Бегущая строка с ценами (данные те же, что и в разделе цен) ----
     function renderTicker() {

@@ -49,7 +49,7 @@ async def test_admin_uploads_several_photos_and_landing_shows_them(client: Async
     saved = isolated_upload_dir / "showcase" / first.json()["id"]
     with Image.open(saved) as image:
         assert image.format == "WEBP"
-        assert max(image.size) <= 1600
+        assert max(image.size) <= 1920
 
     landing_after = (await client.get("/")).text
     assert f'src="{url1}"' in landing_after and f'src="{url2}"' in landing_after

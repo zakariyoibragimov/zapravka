@@ -100,8 +100,20 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+class _ImmutableStaticFiles(StaticFiles):
+    """Фото магазина называются уникально (с random-суффиксом) и не перезаписываются — кешировать можно долго."""
+
+    async def get_response(self, path: str, scope):
+        response = await super().get_response(path, scope)
+        if response.status_code == 200:
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        return response
+
+
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
 Path(settings.UPLOAD_DIR).mkdir(parents=True, exist_ok=True)
+# Раньше /uploads/shop, чем общий /uploads, иначе общий маршрут перехватит запрос
+app.mount("/uploads/shop", _ImmutableStaticFiles(directory=Path(settings.UPLOAD_DIR) / "shop", check_dir=False), name="uploads_shop")
 app.mount("/uploads", StaticFiles(directory=settings.UPLOAD_DIR), name="uploads")
 
 # API

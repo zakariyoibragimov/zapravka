@@ -2738,6 +2738,8 @@
     .shop-fav { position: absolute; bottom: 8px; right: 8px; width: 34px; height: 34px; border: 0; border-radius: 50%; background: rgba(255,255,255,.9); color: #dc2626; font-size: 18px; line-height: 1; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
     .shop-load-error { grid-column: 1 / -1; text-align: center; padding: 28px 12px; color: var(--muted); display: grid; gap: 12px; justify-items: center; }
     .shop-retry { border: 0; border-radius: 12px; padding: 10px 22px; font: inherit; font-weight: 800; color: #fff; background: var(--blue); cursor: pointer; }
+    .shop-more { display: block; margin: 16px auto 8px; border: 0; border-radius: 12px; padding: 10px 22px; font: inherit; font-weight: 800; color: var(--blue); background: none; cursor: pointer; }
+    .shop-more:disabled { opacity: .5; cursor: default; }
     .prod-sheet { position: relative; max-height: 90vh; overflow-y: auto; padding: 0 0 18px; }
     .prod-close { position: absolute; top: 10px; left: 10px; right: auto; z-index: 6; width: 36px; height: 36px; border: 0; border-radius: 50%; background: rgba(15,23,42,.72); color: #fff; font-size: 16px; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
     .prod-media { position: relative; aspect-ratio: 1 / 1; display: grid; place-items: center; background: linear-gradient(135deg, #eef4ff, #f8fafc); border-radius: 22px 22px 0 0; overflow: hidden; font-size: 96px; }
@@ -4256,6 +4258,9 @@
   Object.assign(MOBILE_TEXTS.ru, {"shopLoadError": "Не удалось загрузить магазин. Проверьте интернет.", "shopRetry": "Повторить", "shopFavs": "Избранное", "shopFavEmpty": "В избранном пока пусто. Нажмите ♡ на товаре.", "prodClose": "Закрыть", "prodInStock": "В наличии", "nextProductHint": "Зарегистрируйтесь или войдите — и сразу вернёмся к товару, чтобы оформить покупку", "prodShare": "Поделиться:", "prodCopyLink": "Ссылка", "prodLinkCopied": "Ссылка скопирована", "prodLeft": "Осталось {n} шт", "prodInStockQty": "В наличии: {n} шт", "prodOutStock": "Нет в наличии", "orderRepeat": "Повторить заказ", "orderRepeatDone": "Товары добавлены в корзину", "orderRepeatNone": "Эти товары сейчас недоступны", "cartTermsTitle": "Условия заказа", "cartTermsPay": "Оплата переводом: после заказа пришлите чек — заказ соберут после проверки.", "cartTermsCancel": "Отменить заказ можно, пока он «Новый» и не оплачен.", "cartTermsPickup": "Самовывоз — на АЗС, о готовности сообщим в приложении."});
   Object.assign(MOBILE_TEXTS.en, {"shopLoadError": "Could not load the shop. Check your connection.", "shopRetry": "Retry", "shopFavs": "Favorites", "shopFavEmpty": "No favorites yet. Tap ♡ on a product.", "prodClose": "Close", "prodInStock": "In stock", "nextProductHint": "Sign up or log in — we will take you straight back to the product to buy it", "prodShare": "Share:", "prodCopyLink": "Link", "prodLinkCopied": "Link copied", "prodLeft": "Only {n} left", "prodInStockQty": "In stock: {n} pcs", "prodOutStock": "Out of stock", "orderRepeat": "Order again", "orderRepeatDone": "Items added to the cart", "orderRepeatNone": "These items are unavailable now", "cartTermsTitle": "Order terms", "cartTermsPay": "Pay by transfer: send the receipt after ordering — the order is packed after the check.", "cartTermsCancel": "You can cancel while the order is New and unpaid.", "cartTermsPickup": "Pickup at the station — we will notify you in the app when it is ready."});
   Object.assign(MOBILE_TEXTS.tg, {"shopLoadError": "Мағоза бор нашуд. Интернетро санҷед.", "shopRetry": "Такрор", "shopFavs": "Дӯстдошта", "shopFavEmpty": "Ҳоло холист. ♡-ро пахш кунед.", "prodClose": "Пӯшидан", "prodInStock": "Дастрас аст", "nextProductHint": "Сабти ном кунед ё ворид шавед — ба маҳсулот бармегардем, то харид кунед", "prodShare": "Мубодила:", "prodCopyLink": "Истинод", "prodLinkCopied": "Истинод нусха шуд", "prodLeft": "Танҳо {n} дона монд", "prodInStockQty": "Дастрас аст: {n} дона", "prodOutStock": "Нест", "orderRepeat": "Такрори фармоиш", "orderRepeatDone": "Молҳо ба сабад илова шуданд", "orderRepeatNone": "Ин молҳо ҳоло дастрас нестанд", "cartTermsTitle": "Шартҳои фармоиш", "cartTermsPay": "Пардохт бо интиқол: баъд аз фармоиш чек фиристед — фармоиш баъди тафтиш ҷамъ мешавад.", "cartTermsCancel": "Фармоишро то ҳолати «Нав» ва пардохтнашуда бекор кардан мумкин аст.", "cartTermsPickup": "Бо худ гирифтан дар АГС — дар барнома хабар медиҳем."});
+  Object.assign(MOBILE_TEXTS.ru, {"shopLoadMore": "Показать ещё"});
+  Object.assign(MOBILE_TEXTS.en, {"shopLoadMore": "Show more"});
+  Object.assign(MOBILE_TEXTS.tg, {"shopLoadMore": "Бештар нишон додан"});
   function mt(key, replacements = {}) {
     let value = (MOBILE_TEXTS[mobileLang()] && MOBILE_TEXTS[mobileLang()][key]) || MOBILE_TEXTS.ru[key] || key;
     for (const [name, replacement] of Object.entries(replacements)) value = value.replaceAll(`{${name}}`, replacement);
@@ -5883,6 +5888,35 @@
       document.getElementById('shopProducts').innerHTML = `<div class="shop-load-error"><div>📡 ${escapeHtml(mt('shopLoadError'))}</div><button type="button" class="shop-retry" id="shopRetry">${escapeHtml(mt('shopRetry'))}</button></div>`;
     }
   }
+  // Каталог приходит страницами: «Показать ещё» грузит следующую; полный список нужен для поиска, фильтров, сортировки и корзины
+  let shopMoreLoading = null;
+  function shopHasMorePages() {
+    return Boolean(venueData && venueData.catalog && venueData.catalog.has_more);
+  }
+  function shopNeedsAllPages() {
+    return shopHasActiveCriteria() || Object.keys(cart || {}).length > 0;
+  }
+  function loadNextShopPage() {
+    if (shopMoreLoading) return shopMoreLoading;
+    const catalog = venueData && venueData.catalog;
+    if (!catalog || !catalog.has_more) return Promise.resolve(false);
+    shopMoreLoading = apiGet(`/api/public/catalog?page=${catalog.page + 1}`)
+      .then((res) => {
+        if (!res.ok || !res.data || !venueData || venueData.catalog !== catalog) return false;
+        catalog.products = [...catalog.products, ...res.data.products];
+        catalog.page = res.data.page;
+        catalog.has_more = res.data.has_more;
+        return true;
+      })
+      .finally(() => { shopMoreLoading = null; });
+    return shopMoreLoading;
+  }
+  async function loadAllShopPages() {
+    while (shopHasMorePages()) {
+      if (!(await loadNextShopPage())) return false;
+    }
+    return true;
+  }
   var FAV_KEY = 'ravil_favs';
   var favs = (() => {
     try { const v = JSON.parse(localStorage.getItem(FAV_KEY) || '[]'); return Array.isArray(v) ? v.map(Number) : []; } catch (e) { return []; }
@@ -5960,8 +5994,8 @@
 
     if (!photoUrls.length) return `<span class="shop-item-emoji">${escapeHtml(emoji)}</span>`;
 
-    const images = photoUrls.map((url) => `
-      <img src="${escapeHtml(url)}" alt="" loading="lazy" data-emoji="${escapeHtml(emoji)}" onerror="imgFallback(this)">`
+    const images = photoUrls.map((url, index) => `
+      <img src="${escapeHtml(index === 0 && product.thumb_url ? product.thumb_url : url)}" alt="" loading="lazy" data-emoji="${escapeHtml(emoji)}" onerror="imgFallback(this)">`
     ).join('');
     if (photoUrls.length === 1) return images;
 
@@ -5975,6 +6009,9 @@
   }
   function renderShopTab() {
     const catalog = venueData && venueData.catalog;
+    if (catalog && shopNeedsAllPages() && shopHasMorePages() && !shopMoreLoading) {
+      loadAllShopPages().then((ok) => { if (ok) renderShopTab(); });
+    }
     document.getElementById('mShopTitle').textContent = mt('shopTitle');
     document.getElementById('shopSearch').placeholder = mt('shopSearch');
     const note = document.getElementById('shopBonusNote');
@@ -5991,7 +6028,7 @@
       document.getElementById('shopProducts').innerHTML = `<div class="shop-empty">${escapeHtml(mt('shopEmpty'))}</div>`;
       return;
     }
-    const usedCats = catalog.categories.filter((c) => catalog.products.some((p) => p.category_id === c.id));
+    const usedCats = catalog.categories.filter((c) => (catalog.category_ids || []).includes(c.id));
     if (shopCategory !== 'all' && shopCategory !== 'fav' && !usedCats.some((c) => String(c.id) === shopCategory)) shopCategory = 'all';
     document.getElementById('shopCats').innerHTML = [
       `<button type="button" class="shop-cat${shopCategory === 'all' ? ' active' : ''}" data-cat="all">${escapeHtml(mt('shopAll'))}</button>`,
@@ -6067,7 +6104,8 @@
     } else {
       html = products.map(card).join('');
     }
-    document.getElementById('shopProducts').innerHTML = html;
+    const moreButton = shopNeedsAllPages() || !shopHasMorePages() ? '' : `<button type="button" class="shop-more" id="shopLoadMore">${escapeHtml(mt('shopLoadMore'))}</button>`;
+    document.getElementById('shopProducts').innerHTML = html + moreButton;
     document.querySelectorAll('#shopProducts .shop-item-gallery').forEach((gallery) => {
       gallery.addEventListener('scroll', () => {
         const index = Math.round(gallery.scrollLeft / gallery.clientWidth);
@@ -6274,6 +6312,12 @@
       return;
     }
     if (event.target.closest('#shopRetry')) { loadShopTab(); return; }
+    const moreBtn = event.target.closest('#shopLoadMore');
+    if (moreBtn) {
+      moreBtn.disabled = true;
+      loadNextShopPage().then((ok) => { if (ok) renderShopTab(); else moreBtn.disabled = false; });
+      return;
+    }
     const fav = event.target.closest('[data-fav]');
     if (fav) { toggleFav(fav.dataset.fav); renderShopTab(); return; }
     const open = event.target.closest('.shop-item-media, .shop-item-name, .shop-item-desc');
@@ -6373,7 +6417,7 @@
         <div class="cart-card-title"><span>${escapeHtml(mt('cartItemsTitle'))}</span><button type="button" class="cart-clear" id="cartClear">${escapeHtml(mt('cartClear'))}</button></div>
         <div class="cart-lines">${lines.map(({ product: p, qty }) => `
           <div class="cart-line">
-            ${p.photo_url ? `<img class="cart-line-img" src="${escapeHtml(p.photo_url)}" alt="" data-emoji="${escapeHtml(emojiOf(p.category_id))}" onerror="imgFallback(this)">` : `<span class="cart-line-img">${escapeHtml(emojiOf(p.category_id))}</span>`}
+            ${p.photo_url ? `<img class="cart-line-img" src="${escapeHtml(p.thumb_url || p.photo_url)}" alt="" data-emoji="${escapeHtml(emojiOf(p.category_id))}" onerror="imgFallback(this)">` : `<span class="cart-line-img">${escapeHtml(emojiOf(p.category_id))}</span>`}
             <div><div class="cart-line-name">${escapeHtml(p.name)}</div><div class="cart-line-price">${escapeHtml(mobileMoney(p.price, 2))} / ${escapeHtml(mt('cartPiece'))}</div><div class="cart-line-sum">${escapeHtml(mobileMoney(parseFloat(p.price) * qty, 2))}</div></div>
             <div class="cart-line-right">${qtyHtml(p.id, qty)}</div>
           </div>`).join('')}</div>

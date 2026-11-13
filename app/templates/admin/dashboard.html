@@ -163,6 +163,19 @@
             <i class="bi bi-save me-2"></i>Сохранить валюту
           </button>
         </form>
+        <hr class="my-4">
+        <div class="d-flex flex-column gap-3">
+          <div class="d-flex justify-content-between align-items-start gap-3">
+            <div>
+              <h6 class="mb-1 fw-bold">Калькулятор бонусов на лендинге</h6>
+              <div class="text-muted small">Если выключить, блок с калькулятором пропадёт с главной страницы сайта.</div>
+            </div>
+            <div class="form-check form-switch m-0">
+              <input class="form-check-input" type="checkbox" role="switch" id="calculatorEnabled">
+            </div>
+          </div>
+          <div id="calculatorSettingsStatus" class="settings-status"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -857,6 +870,45 @@ window.addEventListener('azs:offline-queue-flushed', () => {
   loadSuspiciousAlerts();
 });
 
+const calculatorEnabled = document.getElementById('calculatorEnabled');
+const calculatorSettingsStatus = document.getElementById('calculatorSettingsStatus');
+
+async function loadCalculatorSettings() {
+  if (!calculatorEnabled) return;
+  try {
+    const response = await fetch('/api/admin/settings/calculator', { credentials: 'include' });
+    if (!response.ok) return;
+    const payload = await response.json();
+    calculatorEnabled.checked = payload.enabled;
+  } catch {
+    // без связи оставляем текущее положение переключателя
+  }
+}
+
+calculatorEnabled?.addEventListener('change', async (event) => {
+  const enabled = event.target.checked;
+  calculatorEnabled.disabled = true;
+  try {
+    const response = await fetch('/api/admin/settings/calculator', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ enabled }),
+    });
+    if (!response.ok) throw new Error('save failed');
+    calculatorEnabled.checked = (await response.json()).enabled;
+    showToast('Настройка калькулятора сохранена');
+    if (calculatorSettingsStatus) {
+      calculatorSettingsStatus.textContent = 'Сохранено. На сайте изменится при следующем открытии страницы.';
+    }
+  } catch {
+    calculatorEnabled.checked = !enabled;
+    showToast('Не удалось сохранить настройку калькулятора', 'danger');
+  } finally {
+    calculatorEnabled.disabled = false;
+  }
+});
+
 const currencySettingsForm = document.getElementById('currencySettingsForm');
 const currencySelect = document.getElementById('currencySelect');
 const currencySettingsSubmit = document.getElementById('currencySettingsSubmit');
@@ -905,6 +957,7 @@ currencySettingsForm?.addEventListener('submit', async (event) => {
 loadAdminNews();
 loadBonusExpirySettings();
 loadCurrencySettings();
+loadCalculatorSettings();
 renderSuspiciousAlerts();
 </script>
 {% endblock %}

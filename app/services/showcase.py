@@ -20,11 +20,12 @@ from app.config import settings
 from app.db.models import AppSetting
 from app.services.app_settings import ensure_app_settings_table, get_setting, get_settings, set_setting
 
-SHOWCASE_SLOTS = ("drinks", "coffee", "snacks", "auto", "wash")
+SHOWCASE_SLOTS = ("drinks", "coffee", "snacks", "auto", "wash", "hero")
 MAX_UPLOAD_BYTES = 8 * 1024 * 1024
-MAX_SIDE_PX = 1600
+MAX_SIDE_PX = 1920
 ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP"}
 URL_PREFIX = "/uploads/showcase"
+WEBP_QUALITY = 85
 
 
 class ShowcaseError(ValueError):
@@ -85,7 +86,7 @@ async def get_showcase_photos(session: AsyncSession) -> dict[str, list[dict[str,
     return photos
 
 
-def _normalize_image(data: bytes) -> bytes:
+def _normalize_image(data: bytes, max_side: int = MAX_SIDE_PX, quality: int = WEBP_QUALITY) -> bytes:
     """Проверяет, что это картинка, уменьшает и пересохраняет в WebP без метаданных (EXIF/GPS)."""
     if not data:
         raise ShowcaseError("Файл пустой")
@@ -100,11 +101,11 @@ def _normalize_image(data: bytes) -> bytes:
     if image_format not in ALLOWED_FORMATS:
         raise ShowcaseError("Поддерживаются JPG, PNG и WebP")
     image = ImageOps.exif_transpose(image)
-    image.thumbnail((MAX_SIDE_PX, MAX_SIDE_PX))
+    image.thumbnail((max_side, max_side))
     if image.mode not in ("RGB", "RGBA"):
         image = image.convert("RGB")
     out = io.BytesIO()
-    image.save(out, format="WEBP", quality=82, method=4)
+    image.save(out, format="WEBP", quality=quality, method=4)
     return out.getvalue()
 
 

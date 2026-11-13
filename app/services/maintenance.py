@@ -26,7 +26,7 @@ from app.config import settings
 from app.db.models import ActionLog, ShopOrder, ShopProduct, ShopProductPhoto, WashBooking
 from app.services import sms
 from app.services.app_settings import get_setting, set_setting
-from app.services.shop import shop_dir
+from app.services.shop import shop_dir, with_thumbs
 from app.services.showcase import CREDITS_FILE, get_showcase_photos, showcase_dir
 
 from app.services.shop_orders import purge_old_receipts
@@ -67,7 +67,7 @@ async def remove_orphan_uploads(session: AsyncSession) -> int:
     removed = _remove_unused_files(showcase_dir(), used, keep=(CREDITS_FILE,))
     product_photos = set((await session.execute(select(ShopProduct.photo).where(ShopProduct.photo.is_not(None)))).scalars())
     product_photos |= set((await session.execute(select(ShopProductPhoto.filename))).scalars())
-    removed += _remove_unused_files(shop_dir(), product_photos)
+    removed += _remove_unused_files(shop_dir(), with_thumbs(product_photos))
     return removed
 
 
